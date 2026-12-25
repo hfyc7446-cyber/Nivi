@@ -23,7 +23,7 @@ def start_web_server():
 threading.Thread(target=start_web_server, daemon=True).start()
 
 subprocess.run([sys.executable, "-m", "pip", "install", "--only-binary=:all:", "pendulum", "aiohttp", "websockets", "pydantic", "attrs", "cattrs"])
-subprocess.run([sys.executable, "-m", "pip", "install", "quattro", "click"])
+subprocess.run([sys.executable, "-m", "pip", "install", "setuptools==69.5.1", "quattro", "click"])
 subprocess.run([sys.executable, "-m", "pip", "install", "--no-deps", "highrise-bot-sdk==24.1.0"])
 
 with open("config.json", "r", encoding="utf-8") as f:
