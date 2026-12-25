@@ -1,6 +1,6 @@
 import json, os, asyncio
 from highrise import BaseBot, User, Position
-from highrise.models import SessionMetadata
+from highrise.models import SessionMetadata, Item
 
 with open("config.json", "r", encoding="utf-8") as f:
     CONFIG = json.load(f)
@@ -65,7 +65,6 @@ class Bot(BaseBot):
         super().__init__()
         self.user_loops = {}
         self.bot_loop_task = None
-        self.creator_id = None
 
     async def on_start(self, session_metadata: SessionMetadata) -> None:
         print(f"✅ {CONFIG['bot_username']} is online!")
@@ -89,7 +88,6 @@ class Bot(BaseBot):
     async def on_user_join(self, user: User, position: Position) -> None:
         uname = user.username.lower()
         if uname == CREATOR:
-            self.creator_id = user.id
             if uname in DATA["custom_welcomes"]:
                 await self.highrise.chat(f"👑✨ {DATA['custom_welcomes'][uname]} (@{user.username}) ⚡")
             else:
@@ -162,7 +160,7 @@ class Bot(BaseBot):
             return
 
         if cmd in ["!help", "help", "اوامر", "الأوامر"]:
-            await self.highrise.chat("📌 1-50: رقص | 0: وقف | فوق/تحت: طابق2 | رحب / رحب_خاص / رحب_حب | روح / جيب / كتم / طرد / انسخ")
+            await self.highrise.chat("📌 1-50: رقص | 0: وقف | فوق/تحت: طابق2 | رحب / رحب_خاص / رحب_حب | روح / جيب / كتم / طرد / انسخ / لبس_بنت")
             return
 
         if msg in ["بوت", "هلا بوت", "يا بوت"]:
@@ -211,3 +209,6 @@ class Bot(BaseBot):
                     DATA["mods"].append(t)
                 if t not in DATA["vips"]:
                     DATA["vips"].append(t)
+                save_data(DATA)
+                await self.highrise.chat(f"🛡️ تم تعيين @{t} مشرفاً!")
+                return
