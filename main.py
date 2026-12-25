@@ -1,6 +1,6 @@
 import json, os, asyncio
 from highrise import BaseBot, User, Position
-from highrise.models import SessionMetadata, Item
+from highrise.models import SessionMetadata
 
 with open("config.json", "r", encoding="utf-8") as f:
     CONFIG = json.load(f)
