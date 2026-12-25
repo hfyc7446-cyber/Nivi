@@ -305,3 +305,46 @@ class Bot(BaseBot):
             except Exception as e:
                 await self.highrise.chat(f"❌ تعذر تغيير اللبس: {e}")
             return
+        MORE_EMOTES = {
+            "51": ("dance-breakdance", 17.6), "52": ("dance-floss", 21.3), "53": ("dance-fresh", 15.2),
+            "54": ("dance-aerobics", 8.7), "55": ("dance-duckwalk", 11.7), "56": ("dance-handsup", 22.2),
+            "57": ("dance-jinglebell", 11.0), "58": ("dance-kawai", 10.2), "59": ("dance-martial-artist", 13.2),
+            "60": ("dance-orangejustice", 6.4), "61": ("dance-pinguin", 11.5), "62": ("dance-robotic", 17.8),
+            "63": ("dance-smoothwalk", 6.6), "64": ("dance-spiritual", 15.7), "65": ("dance-tiktok11", 11.0),
+            "66": ("dance-voguehands", 9.1), "67": ("dance-wrong", 12.4), "68": ("emote-celebrate", 3.4),
+            "69": ("emote-dab", 2.7), "70": ("emote-hearteyes", 4.0), "71": ("dance-zombie", 12.9),
+            "72": ("emote-bunnyhop", 12.3), "73": ("emote-chillin", 10.6), "74": ("emote-cold", 3.6),
+            "75": ("emote-crying", 7.7), "76": ("emote-cutey", 3.2), "77": ("emote-embarrassed", 7.4),
+            "78": ("emote-enthused", 15.9), "79": ("emote-fashionista", 5.6), "80": ("emote-flex", 2.0),
+            "81": ("emote-gagging", 5.5), "82": ("emote-ghost-idle", 19.5), "83": ("emote-gordonshuffle", 8.0),
+            "84": ("emote-gravity", 8.9), "85": ("emote-headball", 10.0), "86": ("emote-heartfingers", 4.0),
+            "87": ("emote-heartshape", 6.2), "88": ("emote-hero", 21.8), "89": ("emote-hyped", 7.4),
+            "90": ("emote-juggling", 3.0), "91": ("emote-jumpb", 3.5), "92": ("emote-kicking", 4.8),
+            "93": ("emote-kneel", 5.4), "94": ("emote-levelup", 6.0), "95": ("emote-lust", 4.6),
+            "96": ("emote-model", 6.4), "97": ("emote-nervous", 21.7), "98": ("emote-peace", 5.7),
+            "99": ("emote-propose", 4.2), "100": ("emote-punkguitar", 9.3)
+        }
+        if msg in MORE_EMOTES:
+            if user.id in self.user_loops:
+                self.user_loops[user.id].cancel()
+            eid, dur = MORE_EMOTES[msg]
+            self.user_loops[user.id] = asyncio.create_task(self.loop_emote(eid, dur, user.id))
+            return
+
+        if len(parts) >= 2:
+            t = clean_user(parts[1])
+            ru = (await self.highrise.get_room_users()).content
+            if cmd in ["بوسة", "بوسه", "بوس", "kiss"]:
+                for u, _ in ru:
+                    if t in u.username.lower():
+                        await self.highrise.send_emote("emote-kiss", user.id)
+                        await self.highrise.send_emote("emote-kiss", u.id)
+                        await self.highrise.chat(f"💋✨ @{user.username} أرسل بوسة حارة لـ @{u.username}! ❤️")
+                        return
+            if cmd in ["حضن", "احضن", "حضنه", "hug"]:
+                for u, _ in ru:
+                    if t in u.username.lower():
+                        await self.highrise.send_emote("emote-hug", user.id)
+                        await self.highrise.send_emote("emote-hug", u.id)
+                        await self.highrise.chat(f"🫂❤️ @{user.username} حضن @{u.username} بكل حب! ✨")
+                        return
