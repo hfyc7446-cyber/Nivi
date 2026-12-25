@@ -305,49 +305,7 @@ class Bot(BaseBot):
             except Exception as e:
                 await self.highrise.chat(f"❌ تعذر تغيير اللبس: {e}")
             return
-        MORE_EMOTES = {
-            "51": ("dance-breakdance", 17.6), "52": ("dance-floss", 21.3), "53": ("dance-fresh", 15.2),
-            "54": ("dance-aerobics", 8.7), "55": ("dance-duckwalk", 11.7), "56": ("dance-handsup", 22.2),
-            "57": ("dance-jinglebell", 11.0), "58": ("dance-kawai", 10.2), "59": ("dance-martial-artist", 13.2),
-            "60": ("dance-orangejustice", 6.4), "61": ("dance-pinguin", 11.5), "62": ("dance-robotic", 17.8),
-            "63": ("dance-smoothwalk", 6.6), "64": ("dance-spiritual", 15.7), "65": ("dance-tiktok11", 11.0),
-            "66": ("dance-voguehands", 9.1), "67": ("dance-wrong", 12.4), "68": ("emote-celebrate", 3.4),
-            "69": ("emote-dab", 2.7), "70": ("emote-hearteyes", 4.0), "71": ("dance-zombie", 12.9),
-            "72": ("emote-bunnyhop", 12.3), "73": ("emote-chillin", 10.6), "74": ("emote-cold", 3.6),
-            "75": ("emote-crying", 7.7), "76": ("emote-cutey", 3.2), "77": ("emote-embarrassed", 7.4),
-            "78": ("emote-enthused", 15.9), "79": ("emote-fashionista", 5.6), "80": ("emote-flex", 2.0),
-            "81": ("emote-gagging", 5.5), "82": ("emote-ghost-idle", 19.5), "83": ("emote-gordonshuffle", 8.0),
-            "84": ("emote-gravity", 8.9), "85": ("emote-headball", 10.0), "86": ("emote-heartfingers", 4.0),
-            "87": ("emote-heartshape", 6.2), "88": ("emote-hero", 21.8), "89": ("emote-hyped", 7.4),
-            "90": ("emote-juggling", 3.0), "91": ("emote-jumpb", 3.5), "92": ("emote-kicking", 4.8),
-            "93": ("emote-kneel", 5.4), "94": ("emote-levelup", 6.0), "95": ("emote-lust", 4.6),
-            "96": ("emote-model", 6.4), "97": ("emote-nervous", 21.7), "98": ("emote-peace", 5.7),
-            "99": ("emote-propose", 4.2), "100": ("emote-punkguitar", 9.3)
-        }
-        if msg in MORE_EMOTES:
-            if user.id in self.user_loops:
-                self.user_loops[user.id].cancel()
-            eid, dur = MORE_EMOTES[msg]
-            self.user_loops[user.id] = asyncio.create_task(self.loop_emote(eid, dur, user.id))
-            return
-
-        if len(parts) >= 2:
-            t = clean_user(parts[1])
-            ru = (await self.highrise.get_room_users()).content
-            if cmd in ["بوسة", "بوسه", "بوس", "kiss"]:
-                for u, _ in ru:
-                    if t in u.username.lower():
-                        await self.highrise.send_emote("emote-kiss", user.id)
-                        await self.highrise.send_emote("emote-kiss", u.id)
-                        await self.highrise.chat(f"💋✨ @{user.username} أرسل بوسة حارة لـ @{u.username}! ❤️")
-                        return
-            if cmd in ["حضن", "احضن", "حضنه", "hug"]:
-                for u, _ in ru:
-                    if t in u.username.lower():
-                        await self.highrise.send_emote("emote-hug", user.id)
-                        await self.highrise.send_emote("emote-hug", u.id)
-                        await self.highrise.chat(f"🫂❤️ @{user.username} حضن @{u.username} بكل حب! ✨")
-                        return
+        
         if is_m and cmd == "تثبيت_سطح":
             ru = (await self.highrise.get_room_users()).content
             pos = next((p for u, p in ru if u.id == user.id), None)
@@ -413,25 +371,26 @@ class Bot(BaseBot):
             "87": ("emote-heartshape", 6.2), "88": ("emote-hero", 21.8), "89": ("emote-hyped", 7.4),
             "90": ("emote-juggling", 3.0), "91": ("emote-jumpb", 3.5), "92": ("emote-kicking", 4.8),
             "93": ("emote-kneel", 5.4), "94": ("emote-levelup", 6.0), "95": ("emote-lust", 4.6),
-            "96": ("emote-model", 6.4), "97": ("emote-nervous", 21.7), "98": ("emote-peace", 5.7),
+            "96": ("emote-catwalk", 6.5), "97": ("emote-nervous", 21.7), "98": ("emote-peace", 5.7),
             "99": ("emote-propose", 4.2), "100": ("emote-punkguitar", 9.3),
+            "مودل": ("emote-catwalk", 6.5), "مشية_مودل": ("emote-catwalk", 6.5), "عارضة": ("emote-catwalk", 6.5), "كات_ووك": ("emote-catwalk", 6.5),
+            "كشخة": ("emote-fashionista", 5.6), "فاشن": ("emote-fashionista", 5.6), "مكياج": ("emote-fashionista", 5.6),
+            "كيوت": ("emote-cute", 6.1), "دلع": ("emote-cutey", 3.2), "دلوعة": ("emote-cutey", 3.2), "براءة": ("emote-cutey", 3.2),
+            "انمي": ("dance-kawai", 10.2), "كاواي": ("dance-kawai", 10.2),
+            "ارنوب": ("emote-bunnyhop", 12.3), "أرنوب": ("emote-bunnyhop", 12.3), "نط": ("emote-bunnyhop", 12.3),
+            "قلوب": ("emote-heartshape", 6.2), "قلب": ("emote-heartfingers", 4.0), "عيون_قلوب": ("emote-hearteyes", 4.0),
+            "بوز1": ("emote-pose7", 4.5), "بوز2": ("emote-pose8", 4.8), "بوز3": ("emote-pose5", 4.6), "سيلفي": ("emote-pose7", 4.5), "قمر": ("emote-pose8", 4.8),
+            "سلام_ملكي": ("emote-curtsy", 2.4), "انحناء": ("emote-curtsy", 2.4), "ملكة": ("emote-curtsy", 2.4), "أميرة": ("emote-curtsy", 2.4),
+            "رقص_بنات": ("dance-blackpink", 7.1), "رقص_ناعم": ("dance-tiktok9", 11.8), "غمزة": ("emote-kiss", 3.0),
             "نوم": ("idle-sleep", 22.6), "نام": ("idle-sleep", 22.6), "نايم": ("idle-sleep", 22.6),
             "ريست": ("idle-loop-sitfloor", 22.3), "استراحة": ("idle-loop-sitfloor", 22.3), "جلسة": ("idle-loop-sitfloor", 22.3), "اجلس": ("idle-loop-sitfloor", 22.3),
-            "ريلاكس": ("idle-loop-happy", 18.7), "استرخاء": ("idle-loop-happy", 18.7), "مبسوط": ("idle-loop-happy", 18.7),
-            "يوجا": ("emote-float", 8.9), "تأمل": ("emote-float", 8.9), "طيران": ("emote-float", 8.9),
+            "ريلاكس": ("idle-loop-happy", 18.7), "استرخاء": ("idle-loop-happy", 18.7), "مبسوط": ("idle-loop-happy", 18.7), "فرح": ("idle-loop-happy", 18.7),
+            "يوجا": ("emote-float", 8.9), "تأمل": ("emote-float", 8.9), "طيران": ("emote-float", 8.9), "فراشة": ("emote-float", 8.9),
             "تعب": ("idle-loop-tired", 21.9), "تعبان": ("idle-loop-tired", 21.9), "نعسان": ("idle-loop-tired", 21.9),
             "خجل": ("idle-loop-shy", 16.4), "مستحي": ("idle-loop-shy", 16.4), "خجلان": ("idle-loop-shy", 16.4), "مستحية": ("idle-loop-shy", 16.4),
             "زعل": ("idle-loop-sad", 6.0), "حزين": ("idle-loop-sad", 6.0), "زعلان": ("idle-loop-sad", 6.0),
             "طفش": ("idle-loop-annoyed", 17.0), "طفشان": ("idle-loop-annoyed", 17.0), "ملل": ("idle-loop-annoyed", 17.0),
             "روقان": ("idle-dance-casual", 9.0), "رايق": ("idle-dance-casual", 9.0), "كول": ("idle-dance-casual", 9.0),
-            "مودل": ("emote-model", 6.4), "مشية_مودل": ("emote-model", 6.4), "عارضة": ("emote-model", 6.4),
-            "كشخة": ("emote-fashionista", 5.6), "فاشن": ("emote-fashionista", 5.6),
-            "كيوت": ("emote-cute", 6.1), "دلع": ("emote-cutey", 3.2), "براءة": ("emote-cutey", 3.2),
-            "انمي": ("dance-kawai", 10.2), "كاواي": ("dance-kawai", 10.2),
-            "ارنوب": ("emote-bunnyhop", 12.3), "أرنوب": ("emote-bunnyhop", 12.3), "نط": ("emote-bunnyhop", 12.3),
-            "قلوب": ("emote-heartshape", 6.2), "قلب": ("emote-heartfingers", 4.0), "عيون_قلوب": ("emote-hearteyes", 4.0),
-            "بوز1": ("emote-pose7", 4.5), "بوز2": ("emote-pose8", 4.8), "بوز3": ("emote-pose5", 4.6),
-            "سلام_ملكي": ("emote-curtsy", 2.4), "انحناء": ("emote-curtsy", 2.4), "تحية": ("emote-bow", 3.3),
             "عزف": ("emote-punkguitar", 9.3), "جيتار": ("emote-punkguitar", 9.3),
             "قتال": ("emote-swordfight", 5.9), "ملاكمة": ("emote-swordfight", 5.9),
             "برد": ("emote-cold", 3.6), "بردان": ("emote-cold", 3.6),
@@ -448,7 +407,6 @@ class Bot(BaseBot):
             eid, dur = ARABIC_ACTIONS[cmd]
             self.user_loops[user.id] = asyncio.create_task(self.loop_emote(eid, dur, user.id))
             return
-
         if len(parts) >= 2:
             t = clean_user(parts[1])
             ru = (await self.highrise.get_room_users()).content
@@ -467,15 +425,17 @@ class Bot(BaseBot):
                         await self.highrise.chat(f"🫂❤️ @{user.username} حضن @{u.username} بكل حب! ✨")
                         return
             if cmd == "دولة":
+                import urllib.request
                 for u, _ in ru:
                     if t in u.username.lower():
                         try:
-                            info = await self.highrise.get_user_info(u.id)
-                            bio = (info.bio or "").lower()
+                            api_url = "https://" + "webapi.highrise.game/users/" + u.id
+                            req = urllib.request.urlopen(api_url, timeout=5)
+                            data = json.loads(req.read().decode("utf-8")).get("user", {})
+                            txt = f"{data.get('bio', '')} {data.get('nickname', '')}".lower()
                             c_map = {"🇸🇦":"السعودية 🇸🇦","ksa":"السعودية 🇸🇦","سعودي":"السعودية 🇸🇦","السعودية":"السعودية 🇸🇦","🇦🇪":"الإمارات 🇦🇪","uae":"الإمارات 🇦🇪","الامارات":"الإمارات 🇦🇪","🇰🇼":"الكويت 🇰🇼","kwt":"الكويت 🇰🇼","الكويت":"الكويت 🇰🇼","🇶🇦":"قطر 🇶🇦","قطر":"قطر 🇶🇦","🇧🇭":"البحرين 🇧🇭","البحرين":"البحرين 🇧🇭","🇴🇲":"عُمان 🇴🇲","عمان":"عُمان 🇴🇲","🇮🇶":"العراق 🇮🇶","العراق":"العراق 🇮🇶","🇯🇴":"الأردن 🇯🇴","الاردن":"الأردن 🇯🇴","🇪🇬":"مصر 🇪🇬","مصر":"مصر 🇪🇬","🇸🇾":"سوريا 🇸🇾","سوريا":"سوريا 🇸🇾","🇱🇧":"لبنان 🇱🇧","لبنان":"لبنان 🇱🇧","🇾🇪":"اليمن 🇾🇪","اليمن":"اليمن 🇾🇪","🇲🇦":"المغرب 🇲🇦","المغرب":"المغرب 🇲🇦","🇩🇿":"الجزائر 🇩🇿","الجزائر":"الجزائر 🇩🇿","🇹🇳":"تونس 🇹🇳","تونس":"تونس 🇹🇳"}
-                            found = next((v for k, v in c_map.items() if k in bio), "غير محددة في البايو")
+                            found = next((v for k, v in c_map.items() if k in txt), "غير مكتوبة في البايو")
                             await self.highrise.chat(f"🌍 دولة @{u.username}: {found}")
                         except Exception:
-                            await self.highrise.chat(f"❌ تعذر قراءة بايو @{u.username}")
+                            await self.highrise.chat(f"❌ تعذر جلب بيانات @{u.username}")
                         return
-
