@@ -36,8 +36,8 @@ EMOTES = {
 
 FLAGS = {"🇸🇦": "السعودية 🇸🇦", "🇦🇪": "الإمارات 🇦🇪", "🇰🇼": "الكويت 🇰🇼", "🇶🇦": "قطر 🇶🇦", "🇧🇭": "البحرين 🇧🇭", "🇴🇲": "عُمان 🇴🇲", "🇾🇪": "اليمن 🇾🇪", "🇮🇶": "العراق 🇮🇶", "🇯🇴": "الأردن 🇯🇴", "🇵🇸": "فلسطين 🇵🇸", "🇱🇧": "لبنان 🇱🇧", "🇸🇾": "سوريا 🇸🇾", "🇪🇬": "مصر 🇪🇬", "🇸🇩": "السودان 🇸🇩", "🇱🇾": "ليبيا 🇱🇾", "🇹🇳": "تونس 🇹🇳", "🇩🇿": "الجزائر 🇩🇿", "🇲🇦": "المغرب 🇲🇦", "🇲🇷": "موريتانيا 🇲🇷", "🇹🇷": "تركيا 🇹🇷", "🇺🇸": "أمريكا 🇺🇸", "🇬🇧": "بريطانيا 🇬🇧", "🇫🇷": "فرنسا 🇫🇷", "🇩🇪": "ألمانيا 🇩🇪"}
 
-def clean_user(text: str) -> str:
-    return text.strip().replace("@", "").strip().lower()
+def clean_user(t: str) -> str:
+    return t.strip().replace("@", "").strip().lower()
 
 class Bot(BaseBot):
     def __init__(self):
@@ -49,47 +49,47 @@ class Bot(BaseBot):
         print(f"✅ {CONFIG['bot_username']} is online!")
         await self.highrise.chat("✨ Assistant is online! Type (اوامر) or !help 💙👑")
 
-    async def notify_creator(self, text: str):
+    async def notify(self, text: str):
         DATA.setdefault("notifications", []).append(text)
         DATA["notifications"] = DATA["notifications"][-20:]
         save_data(DATA)
         await self.highrise.chat(f"🔔 [إشعار @{CREATOR}]: {text}")
 
-    async def loop_emote(self, emote_id: str, duration: float, user_id: str):
+    async def loop_emote(self, eid: str, dur: float, uid: str):
         try:
             while True:
-                await self.highrise.send_emote(emote_id, user_id)
-                await asyncio.sleep(duration)
+                await self.highrise.send_emote(eid, uid)
+                await asyncio.sleep(dur)
         except Exception:
             pass
 
     async def on_user_join(self, user: User, position: Position) -> None:
-        uname = user.username.lower()
-        if uname == CREATOR:
-            msg = f"👑✨ {DATA['custom_welcomes'][uname]} (@{user.username}) ⚡" if uname in DATA["custom_welcomes"] else "<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>"
-            await self.highrise.chat(msg); return
-        if uname == OWNER:
+        u = user.username.lower()
+        if u == CREATOR:
+            m = f"👑✨ {DATA['custom_welcomes'][u]} (@{user.username}) ⚡" if u in DATA["custom_welcomes"] else "<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>"
+            await self.highrise.chat(m); return
+        if u == OWNER:
             await self.highrise.chat("<b><color=#00BFFF>👑✨ Make way! The Queen & Room Owner @Navy_03 has arrived 💙🌸</color></b>")
             try:
                 out = (await self.highrise.get_user_outfit(user.id)).outfit
-                valid = list((await self.highrise.get_my_outfit()).outfit)
+                cur = list((await self.highrise.get_my_outfit()).outfit)
                 for item in out:
-                    test = [i for i in valid if i.type != item.type] + [item]
-                    try: await self.highrise.set_outfit(outfit=test); valid = test
+                    test = [i for i in cur if i.type != item.type] + [item]
+                    try: await self.highrise.set_outfit(outfit=test); cur = test
                     except Exception: pass
             except Exception: pass
             return
-        if uname == HAYAM:
+        if u == HAYAM:
             await self.highrise.chat("<b><color=#DC143C>🥀👑 وَصَلَتِ السُّلْطَانَة وَالغَالِيَة هُيَام (@girl1_.x).. تَزَيَّنَ الرُّوم بِحُضُورِكِ ✨🖤</color></b>"); return
-        if uname in DATA["custom_welcomes"]:
-            await self.highrise.chat(f"✨ {DATA['custom_welcomes'][uname]} (@{user.username}) 👑"); return
-        country_text = ""
+        if u in DATA["custom_welcomes"]:
+            await self.highrise.chat(f"✨ {DATA['custom_welcomes'][u]} (@{user.username}) 👑"); return
+        ct = ""
         try:
             bio = (await self.highrise.get_user_info(user.id)).bio or ""
-            for flag, name in FLAGS.items():
-                if flag in bio: country_text = f" من {name}"; break
+            for f, n in FLAGS.items():
+                if f in bio: ct = f" من {n}"; break
         except Exception: pass
-        await self.highrise.chat(f"Welcome @{user.username}{country_text} to @Navy_03's Room! ✨ منورين 💙")
+        await self.highrise.chat(f"Welcome @{user.username}{ct} to @Navy_03's Room! ✨ منورين 💙")
 
     async def on_user_leave(self, user: User) -> None:
         if user.id in self.user_loops:
@@ -98,16 +98,15 @@ class Bot(BaseBot):
 
     async def on_moderate(self, moderator_id: str, target_user_id: str, moderation_type: str, duration: int | None) -> None:
         if moderation_type in ["kick", "ban"]:
-            await self.notify_creator(f"تم طرد/حظر مستخدم ({target_user_id}) بواسطة المشرف ({moderator_id}) 🚫")
+            await self.notify(f"تم طرد/حظر ({target_user_id}) بواسطة ({moderator_id}) 🚫")
 
     async def on_chat(self, user: User, message: str) -> None:
         msg = " ".join(message.strip().split())
         parts = msg.split(" ")
-        cmd = parts[0].lower()
-        uname = user.username.lower()
-        is_creator, is_trio = (uname == CREATOR), (uname in ROYAL_TRIO)
-        is_mod = (uname in DATA["mods"]) or is_trio
-        is_vip = (uname in DATA["vips"]) or is_mod
+        cmd, uname = parts[0].lower(), user.username.lower()
+        is_c, is_t = (uname == CREATOR), (uname in ROYAL_TRIO)
+        is_m = (uname in DATA["mods"]) or is_t
+        is_v = (uname in DATA["vips"]) or is_m
 
         if msg in EMOTES:
             if user.id in self.user_loops: self.user_loops[user.id].cancel()
@@ -118,21 +117,21 @@ class Bot(BaseBot):
         if cmd in ["!help", "help", "اوامر", "الأوامر"]:
             await self.highrise.chat("📌 1-50: رقص | 0: وقف | فوق/تحت: طابق2 | رحب / رحب_خاص / رحب_حب | روح / جيب / كتم / طرد / انسخ / لبس_بنت"); return
         if msg in ["بوت", "هلا بوت", "يا بوت"]:
-            await self.highrise.chat(f"👑 لبيك يا منشئي وتاج راسي @{user.username}، تحت أمرك! ⚡" if is_creator else f"✨ هلا والله @{user.username}، آمروني! 💙"); return
+            await self.highrise.chat(f"👑 لبيك يا منشئي وتاج راسي @{user.username}، تحت أمرك! ⚡" if is_c else f"✨ هلا والله @{user.username}، آمروني! 💙"); return
         if cmd in ["فوق", "!f2", "طابق2"]:
-            if is_vip: f2 = DATA["floor2"]; await self.highrise.teleport(user.id, Position(f2["x"], f2["y"], f2["z"]))
+            if is_v: f2 = DATA["floor2"]; await self.highrise.teleport(user.id, Position(f2["x"], f2["y"], f2["z"]))
             else: await self.highrise.chat(f"⛔ عذراً @{user.username}، الطابق الثاني للـ VIP والمشرفين فقط.")
             return
-        if cmd in ["تحت", "!f1", "طابق1"] and is_vip:
+        if cmd in ["تحت", "!f1", "طابق1"] and is_v:
             f1 = DATA["floor1"]; await self.highrise.teleport(user.id, Position(f1["x"], f1["y"], f1["z"])); return
-        if is_trio and len(parts) >= 2:
-            t_raw = parts[1].replace("@", "")
-            if cmd == "رحب_خاص": await self.highrise.chat(f"<b><color=#FFD700>👑✨ تَرْحِيبٌ مَلَكِيٌّ خَاصٌّ بِالغَالِي @{t_raw}.. صَدْرُ المَجْلِسِ وَالقِمَّة لَك 🖤⚡</color></b>"); return
-            if cmd == "رحب_حب": await self.highrise.chat(f"<b><color=#DC143C>❤️‍🔥🥀 يَا هَلَا بِنَبْضِ القَلْبِ وَأَغْلَى الحَبَايِب @{t_raw}.. نَوَّرْتَ الدُّنْيَا وَالرُّوم كُلَّه ✨💋</color></b>"); return
-        if is_creator:
+        if is_t and len(parts) >= 2:
+            tr = parts[1].replace("@", "")
+            if cmd == "رحب_خاص": await self.highrise.chat(f"<b><color=#FFD700>👑✨ تَرْحِيبٌ مَلَكِيٌّ خَاصٌّ بِالغَالِي @{tr}.. صَدْرُ المَجْلِسِ وَالقِمَّة لَك 🖤⚡</color></b>"); return
+            if cmd == "رحب_حب": await self.highrise.chat(f"<b><color=#DC143C>❤️‍🔥🥀 يَا هَلَا بِنَبْضِ القَلْبِ وَأَغْلَى الحَبَايِب @{tr}.. نَوَّرْتَ الدُّنْيَا وَالرُّوم كُلَّه ✨💋</color></b>"); return
+        if is_c:
             if cmd == "اشعارات":
-                notes = DATA.get("notifications", [])
-                await self.highrise.chat("📋 " + (" | ".join(notes[-3:]) if notes else "لا توجد إشعارات حالياً.")); return
+                n = DATA.get("notifications", [])
+                await self.highrise.chat("📋 " + (" | ".join(n[-3:]) if n else "لا توجد إشعارات حالياً.")); return
             if cmd == "مشرف" and len(parts) >= 2:
                 t = clean_user(parts[1])
                 if t not in DATA["mods"]: DATA["mods"].append(t)
@@ -146,11 +145,15 @@ class Bot(BaseBot):
             if cmd == "تعال":
                 ru = (await self.highrise.get_room_users()).content
                 pos = next((p for u, p in ru if u.id == user.id), None)
-                bot_id = next((u.id for u, _ in ru if u.username.lower() == CONFIG["bot_username"].lower()), None)
+                bid = next((u.id for u, _ in ru if u.username.lower() == CONFIG["bot_username"].lower()), None)
                 if pos:
                     try: await self.highrise.walk_to(pos)
                     except Exception: pass
-                    if bot_id:
-                        try: await self.highrise.teleport(bot_id, pos)
+                    if bid:
+                        try: await self.highrise.teleport(bid, pos)
                         except Exception: pass
                 return
+            if cmd == "ارقص" and len(parts) >= 2 and parts[1] in EMOTES:
+                ru = (await self.highrise.get_room_users()).content
+                bid = next((u.id for u, _ in ru if u.username.lower() == CONFIG["bot_username"].lower()), None)
+                if bid:
