@@ -13,14 +13,7 @@ def load_data():
     if os.path.exists(DATA_FILE):
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
-    return {
-        "mods": [CREATOR, OWNER],
-        "vips": [CREATOR, OWNER, HAYAM],
-        "custom_welcomes": {},
-        "notifications": [],
-        "floor2": {"x": 10.0, "y": 5.0, "z": 10.0},
-        "floor1": {"x": 10.0, "y": 0.0, "z": 10.0}
-    }
+    return {"mods": [CREATOR, OWNER], "vips": [CREATOR, OWNER, HAYAM], "custom_welcomes": {}, "notifications": [], "floor2": {"x": 10.0, "y": 5.0, "z": 10.0}, "floor1": {"x": 10.0, "y": 0.0, "z": 10.0}}
 
 def save_data(data):
     with open(DATA_FILE, "w", encoding="utf-8") as f:
@@ -29,42 +22,26 @@ def save_data(data):
 DATA = load_data()
 
 EMOTES = {
-    "1": ("dance-tiktok8", 10.9), "2": ("dance-tiktok2", 10.3), "3": ("dance-tiktok9", 11.8),
-    "4": ("dance-tiktok10", 8.2), "5": ("dance-blackpink", 7.1), "6": ("dance-macarena", 12.2),
-    "7": ("dance-russian", 10.2), "8": ("dance-shoppingcart", 4.3), "9": ("dance-weird", 21.5),
-    "10": ("dance-pennywise", 1.2), "11": ("idle-loop-sitfloor", 22.3), "12": ("idle-dance-casual", 9.0),
-    "13": ("idle-dance-tiktok4", 15.5), "14": ("idle-loop-annoyed", 17.0), "15": ("idle-loop-tapdance", 6.2),
-    "16": ("idle-loop-sad", 6.0), "17": ("idle-loop-happy", 18.7), "18": ("idle-loop-shy", 16.4),
-    "19": ("idle-loop-tired", 21.9), "20": ("idle-sleep", 22.6), "21": ("emote-pose7", 4.5),
-    "22": ("emote-pose8", 4.8), "23": ("emote-pose1", 2.8), "24": ("emote-pose3", 5.1),
-    "25": ("emote-pose5", 4.6), "26": ("emote-cute", 6.1), "27": ("emote-curtsy", 2.4),
-    "28": ("emote-bow", 3.3), "29": ("emote-kiss", 3.0), "30": ("emote-wave", 2.9),
-    "31": ("emote-happy", 3.4), "32": ("emote-shy", 4.4), "33": ("emote-superpose", 1.9),
-    "34": ("emote-snowangel", 6.2), "35": ("emote-hot", 4.3), "36": ("emote-hello", 2.7),
-    "37": ("emote-no", 2.7), "38": ("emote-yes", 2.5), "39": ("emote-laughing", 2.6),
-    "40": ("emote-sad", 5.4), "41": ("emote-tired", 4.6), "42": ("emote-angry", 5.7),
-    "43": ("emote-confused", 8.5), "44": ("emote-charging", 8.0), "45": ("emote-telekinesis", 10.4),
-    "46": ("emote-float", 8.9), "47": ("emote-teleporting", 11.7), "48": ("emote-swordfight", 5.9),
-    "49": ("emote-maniac", 4.9), "50": ("emote-energyball", 7.5)
+    "1": ("dance-tiktok8", 10.9), "2": ("dance-tiktok2", 10.3), "3": ("dance-tiktok9", 11.8), "4": ("dance-tiktok10", 8.2), "5": ("dance-blackpink", 7.1),
+    "6": ("dance-macarena", 12.2), "7": ("dance-russian", 10.2), "8": ("dance-shoppingcart", 4.3), "9": ("dance-weird", 21.5), "10": ("dance-pennywise", 1.2),
+    "11": ("idle-loop-sitfloor", 22.3), "12": ("idle-dance-casual", 9.0), "13": ("idle-dance-tiktok4", 15.5), "14": ("idle-loop-annoyed", 17.0), "15": ("idle-loop-tapdance", 6.2),
+    "16": ("idle-loop-sad", 6.0), "17": ("idle-loop-happy", 18.7), "18": ("idle-loop-shy", 16.4), "19": ("idle-loop-tired", 21.9), "20": ("idle-sleep", 22.6),
+    "21": ("emote-pose7", 4.5), "22": ("emote-pose8", 4.8), "23": ("emote-pose1", 2.8), "24": ("emote-pose3", 5.1), "25": ("emote-pose5", 4.6),
+    "26": ("emote-cute", 6.1), "27": ("emote-curtsy", 2.4), "28": ("emote-bow", 3.3), "29": ("emote-kiss", 3.0), "30": ("emote-wave", 2.9),
+    "31": ("emote-happy", 3.4), "32": ("emote-shy", 4.4), "33": ("emote-superpose", 1.9), "34": ("emote-snowangel", 6.2), "35": ("emote-hot", 4.3),
+    "36": ("emote-hello", 2.7), "37": ("emote-no", 2.7), "38": ("emote-yes", 2.5), "39": ("emote-laughing", 2.6), "40": ("emote-sad", 5.4),
+    "41": ("emote-tired", 4.6), "42": ("emote-angry", 5.7), "43": ("emote-confused", 8.5), "44": ("emote-charging", 8.0), "45": ("emote-telekinesis", 10.4),
+    "46": ("emote-float", 8.9), "47": ("emote-teleporting", 11.7), "48": ("emote-swordfight", 5.9), "49": ("emote-maniac", 4.9), "50": ("emote-energyball", 7.5)
 }
 
-FLAGS = {
-    "🇸🇦": "السعودية 🇸🇦", "🇦🇪": "الإمارات 🇦🇪", "🇰🇼": "الكويت 🇰🇼", "🇶🇦": "قطر 🇶🇦",
-    "🇧🇭": "البحرين 🇧🇭", "🇴🇲": "عُمان 🇴🇲", "🇾🇪": "اليمن 🇾🇪", "🇮🇶": "العراق 🇮🇶",
-    "🇯🇴": "الأردن 🇯🇴", "🇵🇸": "فلسطين 🇵🇸", "🇱🇧": "لبنان 🇱🇧", "🇸🇾": "سوريا 🇸🇾",
-    "🇪🇬": "مصر 🇪🇬", "🇸🇩": "السودان 🇸🇩", "🇱🇾": "ليبيا 🇱🇾", "🇹🇳": "تونس 🇹🇳",
-    "🇩🇿": "الجزائر 🇩🇿", "🇲🇦": "المغرب 🇲🇦", "🇲🇷": "موريتانيا 🇲🇷", "🇹🇷": "تركيا 🇹🇷",
-    "🇺🇸": "أمريكا 🇺🇸", "🇬🇧": "بريطانيا 🇬🇧", "🇫🇷": "فرنسا 🇫🇷", "🇩🇪": "ألمانيا 🇩🇪"
-}
+FLAGS = {"🇸🇦": "السعودية 🇸🇦", "🇦🇪": "الإمارات 🇦🇪", "🇰🇼": "الكويت 🇰🇼", "🇶🇦": "قطر 🇶🇦", "🇧🇭": "البحرين 🇧🇭", "🇴🇲": "عُمان 🇴🇲", "🇾🇪": "اليمن 🇾🇪", "🇮🇶": "العراق 🇮🇶", "🇯🇴": "الأردن 🇯🇴", "🇵🇸": "فلسطين 🇵🇸", "🇱🇧": "لبنان 🇱🇧", "🇸🇾": "سوريا 🇸🇾", "🇪🇬": "مصر 🇪🇬", "🇸🇩": "السودان 🇸🇩", "🇱🇾": "ليبيا 🇱🇾", "🇹🇳": "تونس 🇹🇳", "🇩🇿": "الجزائر 🇩🇿", "🇲🇦": "المغرب 🇲🇦", "🇲🇷": "موريتانيا 🇲🇷", "🇹🇷": "تركيا 🇹🇷", "🇺🇸": "أمريكا 🇺🇸", "🇬🇧": "بريطانيا 🇬🇧", "🇫🇷": "فرنسا 🇫🇷", "🇩🇪": "ألمانيا 🇩🇪"}
 
 def clean_user(t: str) -> str:
     return t.strip().replace("@", "").strip().lower()
-
 class Bot(BaseBot):
     def __init__(self):
         super().__init__()
-        self.user_loops = {}
-        self.bot_loop_task = None
+        self.user_loops, self.bot_loop_task = {}, None
 
     async def on_start(self, session_metadata: SessionMetadata) -> None:
         print(f"✅ {CONFIG['bot_username']} is online!")
@@ -87,10 +64,8 @@ class Bot(BaseBot):
     async def on_user_join(self, user: User, position: Position) -> None:
         u = user.username.lower()
         if u == CREATOR:
-            if u in DATA["custom_welcomes"]:
-                await self.highrise.chat(f"👑✨ {DATA['custom_welcomes'][u]} (@{user.username}) ⚡")
-            else:
-                await self.highrise.chat("<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>")
+            m = f"👑✨ {DATA['custom_welcomes'][u]} (@{user.username}) ⚡" if u in DATA["custom_welcomes"] else "<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>"
+            await self.highrise.chat(m)
             return
         if u == OWNER:
             await self.highrise.chat("<b><color=#00BFFF>👑✨ Make way! The Queen & Room Owner @Navy_03 has arrived 💙🌸</color></b>")
@@ -136,12 +111,9 @@ class Bot(BaseBot):
     async def on_chat(self, user: User, message: str) -> None:
         msg = " ".join(message.strip().split())
         parts = msg.split(" ")
-        cmd = parts[0].lower()
-        uname = user.username.lower()
-        is_c = (uname == CREATOR)
-        is_t = (uname in ROYAL_TRIO)
-        is_m = (uname in DATA["mods"]) or is_t
-        is_v = (uname in DATA["vips"]) or is_m
+        cmd, uname = parts[0].lower(), user.username.lower()
+        is_c, is_t = (uname == CREATOR), (uname in ROYAL_TRIO)
+        is_m, is_v = (uname in DATA["mods"]) or is_t, (uname in DATA["vips"]) or (uname in DATA["mods"]) or is_t
 
         if msg in EMOTES:
             if user.id in self.user_loops:
@@ -149,24 +121,17 @@ class Bot(BaseBot):
             eid, dur = EMOTES[msg]
             self.user_loops[user.id] = asyncio.create_task(self.loop_emote(eid, dur, user.id))
             return
-
         if cmd in ["0", "وقف", "stop"]:
             if user.id in self.user_loops:
                 self.user_loops[user.id].cancel()
                 del self.user_loops[user.id]
             return
-
         if cmd in ["!help", "help", "اوامر", "الأوامر"]:
             await self.highrise.chat("📌 1-50: رقص | 0: وقف | فوق/تحت: طابق2 | رحب / رحب_خاص / رحب_حب | روح / جيب / كتم / طرد / انسخ")
             return
-
         if msg in ["بوت", "هلا بوت", "يا بوت"]:
-            if is_c:
-                await self.highrise.chat(f"👑 لبيك يا منشئي وتاج راسي @{user.username}، تحت أمرك! ⚡")
-            else:
-                await self.highrise.chat(f"✨ هلا والله @{user.username}، آمروني! 💙")
+            await self.highrise.chat(f"👑 لبيك يا منشئي وتاج راسي @{user.username}، تحت أمرك! ⚡" if is_c else f"✨ هلا والله @{user.username}، آمروني! 💙")
             return
-
         if cmd in ["فوق", "!f2", "طابق2"]:
             if is_v:
                 f2 = DATA["floor2"]
@@ -174,12 +139,10 @@ class Bot(BaseBot):
             else:
                 await self.highrise.chat(f"⛔ عذراً @{user.username}، الطابق الثاني للـ VIP والمشرفين فقط.")
             return
-
         if cmd in ["تحت", "!f1", "طابق1"] and is_v:
             f1 = DATA["floor1"]
             await self.highrise.teleport(user.id, Position(f1["x"], f1["y"], f1["z"]))
             return
-
         if is_t and len(parts) >= 2:
             tr = parts[1].replace("@", "")
             if cmd == "رحب_خاص":
@@ -188,7 +151,6 @@ class Bot(BaseBot):
             if cmd == "رحب_حب":
                 await self.highrise.chat(f"<b><color=#DC143C>❤️‍🔥🥀 يَا هَلَا بِنَبْضِ القَلْبِ وَأَغْلَى الحَبَايِب @{tr}.. نَوَّرْتَ الدُّنْيَا وَالرُّوم كُلَّه ✨💋</color></b>")
                 return
-
         if is_c:
             if cmd == "اشعارات":
                 n = DATA.get("notifications", [])
@@ -215,3 +177,100 @@ class Bot(BaseBot):
                 DATA["custom_welcomes"][t] = " ".join(parts[2:])
                 save_data(DATA)
                 await self.highrise.chat(f"✅ تم حفظ ترحيب دائم لـ @{t}!")
+                return
+            if cmd == "تعال":
+                ru = (await self.highrise.get_room_users()).content
+                pos = next((p for u, p in ru if u.id == user.id), None)
+                bid = next((u.id for u, _ in ru if u.username.lower() == CONFIG["bot_username"].lower()), None)
+                if pos:
+                    target = Position(pos.x + 1.0, pos.y, pos.z, pos.facing)
+                    try:
+                        await self.highrise.walk_to(target)
+                    except Exception:
+                        pass
+                    if bid:
+                        try:
+                            await self.highrise.teleport(bid, target)
+                        except Exception:
+                            pass
+                    await self.highrise.chat("⚡ جيتك يا تاج راسي!")
+                return
+            if cmd == "ارقص" and len(parts) >= 2 and parts[1] in EMOTES:
+                ru = (await self.highrise.get_room_users()).content
+                bid = next((u.id for u, _ in ru if u.username.lower() == CONFIG["bot_username"].lower()), None)
+                if bid:
+                    if self.bot_loop_task:
+                        self.bot_loop_task.cancel()
+                    eid, dur = EMOTES[parts[1]]
+                    self.bot_loop_task = asyncio.create_task(self.loop_emote(eid, dur, bid))
+                return
+            if cmd == "وقف_بوت" and self.bot_loop_task:
+                self.bot_loop_task.cancel()
+                self.bot_loop_task = None
+                return
+
+        if is_m:
+            ru = (await self.highrise.get_room_users()).content
+            if cmd == "تثبيت_فوق":
+                pos = next((p for u, p in ru if u.id == user.id), None)
+                if pos:
+                    DATA["floor2"] = {"x": pos.x, "y": pos.y, "z": pos.z}
+                    save_data(DATA)
+                    await self.highrise.chat("📍 تم حفظ الطابق الثاني!")
+                return
+            if cmd == "تثبيت_تحت":
+                pos = next((p for u, p in ru if u.id == user.id), None)
+                if pos:
+                    DATA["floor1"] = {"x": pos.x, "y": pos.y, "z": pos.z}
+                    save_data(DATA)
+                    await self.highrise.chat("📍 تم حفظ الطابق الأول!")
+                return
+            if len(parts) >= 2:
+                t, tr = clean_user(parts[1]), parts[1].replace("@", "")
+                if cmd == "vip":
+                    if t not in DATA["vips"]:
+                        DATA["vips"].append(t)
+                        save_data(DATA)
+                    await self.highrise.chat(f"💎 تم منح @{t} رتبة VIP!")
+                    return
+                if cmd == "حذف_vip":
+                    if t in DATA["vips"] and t not in ROYAL_TRIO:
+                        DATA["vips"].remove(t)
+                        save_data(DATA)
+                        await self.highrise.chat(f"🗑️ تم سحب VIP من @{t}.")
+                    return
+                if cmd == "رحب":
+                    await self.highrise.chat(f"<b><color=#00BFFF>✨ أَهْلاً وَسَهْلاً بِالغَالِي @{tr}، نَوَّرْتَ الرُّوم مَلَايِين 👑💙</color></b>")
+                    return
+                if cmd == "روح":
+                    for u, p in ru:
+                        if t in u.username.lower():
+                            await self.highrise.teleport(user.id, p)
+                            return
+                if cmd == "جيب":
+                    mp = next((p for u, p in ru if u.id == user.id), None)
+                    if mp:
+                        for u, _ in ru:
+                            if t in u.username.lower():
+                                await self.highrise.teleport(u.id, mp)
+                                return
+                if cmd == "كتم":
+                    for u, _ in ru:
+                        if t in u.username.lower() and u.username.lower() not in ROYAL_TRIO:
+                            try:
+                                await self.highrise.moderate_room(u.id, "mute", 600)
+                                await self.highrise.chat(f"🔇 تم كتم @{u.username} 10 دقائق.")
+                                await self.notify(f"@{user.username} كتم @{u.username}")
+                            except Exception as e:
+                                await self.highrise.chat(f"❌ تعذر الكتم: {e}")
+                            return
+                if cmd == "طرد":
+                    for u, _ in ru:
+                        if t in u.username.lower() and u.username.lower() not in ROYAL_TRIO:
+                            try:
+                                await self.highrise.moderate_room(u.id, "kick")
+                                await self.highrise.chat(f"🚫 تم طرد @{u.username}.")
+                                await self.notify(f"@{user.username} طرد @{u.username}")
+                            except Exception as e:
+                                await self.highrise.chat(f"❌ تعذر الطرد: {e}")
+                            return
