@@ -274,3 +274,34 @@ class Bot(BaseBot):
                             except Exception as e:
                                 await self.highrise.chat(f"❌ تعذر الطرد: {e}")
                             return
+        if is_v and len(parts) >= 2:
+            t = clean_user(parts[1])
+            ru = (await self.highrise.get_room_users()).content
+            if cmd == "مرجح":
+                for u, _ in ru:
+                    if t in u.username.lower() and u.username.lower() not in ROYAL_TRIO:
+                        await self.highrise.send_emote("emote-float", u.id)
+                        await self.highrise.chat(f"🎡 @{u.username} يتم مرجحته في الهواء بواسطة @{user.username}! 😂")
+                        return
+            if cmd in ["كف", "طيح"]:
+                for u, _ in ru:
+                    if t in u.username.lower() and u.username.lower() not in ROYAL_TRIO:
+                        await self.highrise.send_emote("emote-snowangel", u.id)
+                        await self.highrise.chat(f"💥👋 طراااخ! @{user.username} عطى @{u.username} كف طيّحه بالأرض! 🤣")
+                        return
+
+        if is_m and cmd in ["لبس", "لبس_بنت"]:
+            try:
+                inv = (await self.highrise.get_inventory()).items
+                cur = list((await self.highrise.get_my_outfit()).outfit)
+                by_cat = {}
+                for it in inv:
+                    cat = it.id.split("-")[0]
+                    if cat in ["hair_front", "hair_back", "shirt", "pants", "shoes", "dress", "skirt", "eye", "mouth"]:
+                        by_cat[cat] = it
+                new_out = [i for i in cur if i.id.split("-")[0] not in by_cat] + list(by_cat.values())
+                await self.highrise.set_outfit(outfit=new_out)
+                await self.highrise.chat(f"👗✨ تم تغيير لبس البوت ({len(by_cat)} قطع) بنجاح!")
+            except Exception as e:
+                await self.highrise.chat(f"❌ تعذر تغيير اللبس: {e}")
+            return
