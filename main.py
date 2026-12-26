@@ -444,22 +444,32 @@ class Bot(BaseBot):
                         await self.highrise.send_emote("emote-hug", user.id)
                         return
 
-        if cmd == "ترجم" and len(parts) == 1:
-            if not hasattr(self, "trans_users"):
-                self.trans_users = set()
-            self.trans_users.add(user.id)
-            await self.highrise.chat(f"🌐✨ تم تفعيل وضع الترجمة التلقائية لـ @{user.username}! اكتب أي جملة بالإنجليزي وسأترجمها للعربي فوراً (وللإيقاف اكتب: وقف_ترجمة).")
+                # Translator
+        if not hasattr(self, "target_trans"):
+            self.target_trans = set()
+
+        if is_m and cmd == "ترجم" and len(parts) == 1:
+            self.room_trans = True
+            await self.highrise.chat(f"🌐✨ تم تفعيل الترجمة الفورية للجميع بواسطة @{user.username}! (للإيقاف: وقف_ترجمة).")
             return
 
-        if cmd in ["وقف_ترجمة", "ايقاف_ترجمة", "وقف_ترجمه"]:
-            if hasattr(self, "trans_users") and user.id in self.trans_users:
-                self.trans_users.remove(user.id)
-            await self.highrise.chat(f"🛑 تم إيقاف وضع الترجمة التلقائية لـ @{user.username}.")
+        if is_m and cmd == "ترجم" and len(parts) == 2 and parts[1].startswith("@"):
+            t = clean_user(parts[1])
+            self.target_trans.add(t)
+            await self.highrise.chat(f"🌐🎯 تم تفعيل الترجمة التلقائية لـ @{t} فقط بواسطة @{user.username}! (للإيقاف: وقف_ترجمة).")
             return
 
-        is_auto_trans = hasattr(self, "trans_users") and user.id in self.trans_users
-        if (cmd == "ترجم" and len(parts) >= 2) or (is_auto_trans and any("a" <= ch.lower() <= "z" for ch in msg)):
-            text_to_tr = " ".join(parts[1:]) if cmd == "ترجم" else msg
+        if is_m and cmd in ["وقف_ترجمة", "ايقاف_ترجمة", "وقف_ترجمه"]:
+            self.room_trans = False
+            self.target_trans.clear()
+            await self.highrise.chat(f"🛑 تم إيقاف الترجمة التلقائية بالكامل بواسطة @{user.username}.")
+            return
+
+        is_room_tr = getattr(self, "room_trans", False)
+        has_en = any("a" <= ch.lower() <= "z" for w in parts if not w.startswith("@") for ch in w)
+        is_instant = (cmd == "ترجم" and len(parts) >= 2 and not parts[1].startswith("@"))
+        if is_instant or ((is_room_tr or uname in self.target_trans) and has_en):
+            text_to_tr = " ".join(parts[1:]) if is_instant else msg
             try:
                 import urllib.request, urllib.parse
                 def fetch_tr(txt):
