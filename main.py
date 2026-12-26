@@ -445,3 +445,29 @@ class Bot(BaseBot):
                         await self.highrise.send_emote("emote-hug", u.id)
                         await self.highrise.chat(f"🫂❤️ @{user.username} حضن @{u.username} بكل حب! ✨")
                         return
+        if cmd == "ترجم" and len(parts) == 1:
+            if not hasattr(self, "trans_users"):
+                self.trans_users = set()
+            self.trans_users.add(user.id)
+            await self.highrise.chat(f"🌐✨ تم تفعيل وضع الترجمة التلقائية لـ @{user.username}! اكتب أي جملة بالإنجليزي وسأترجمها للعربي فوراً (وللإيقاف اكتب: وقف_ترجمة).")
+            return
+
+        if cmd in ["وقف_ترجمة", "ايقاف_ترجمة", "وقف_ترجمه"]:
+            if hasattr(self, "trans_users") and user.id in self.trans_users:
+                self.trans_users.remove(user.id)
+            await self.highrise.chat(f"🛑 تم إيقاف وضع الترجمة التلقائية لـ @{user.username}.")
+            return
+
+        is_auto_trans = hasattr(self, "trans_users") and user.id in self.trans_users
+        if (cmd == "ترجم" and len(parts) >= 2) or (is_auto_trans and any("a" <= ch.lower() <= "z" for ch in msg)):
+            text_to_tr = " ".join(parts[1:]) if cmd == "ترجم" else msg
+            try:
+                import urllib.request, urllib.parse
+                q = urllib.parse.quote(text_to_tr)
+                t_url = "https://googleapis.com" + q
+                res = urllib.request.urlopen(t_url, timeout=4).read().decode("utf-8")
+                translated = "".join([item[0] for item in json.loads(res)[0] if item[0]])
+                await self.highrise.chat(f"🔄 [ترجمة @{user.username}]: {translated}")
+            except Exception:
+                await self.highrise.chat("⚠️ تعذرت الترجمة حالياً، حاول مرة أخرى.")
+            return
