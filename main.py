@@ -462,13 +462,14 @@ class Bot(BaseBot):
             text_to_tr = " ".join(parts[1:]) if cmd == "ترجم" else msg
             try:
                 import urllib.request, urllib.parse
-                q = urllib.parse.quote(text_to_tr)
-                s = chr(47)
-                t_url = "https:" + s + s + "translate" + chr(46) + "googleapis" + chr(46) + "com" + s + "translate_a" + s + "single?client=gtx&sl=auto&tl=ar&dt=t&q=" + q
-                req = urllib.request.Request(t_url, headers={"User-Agent": "Mozilla/5.0"})
-                res = urllib.request.urlopen(req, timeout=5).read().decode("utf-8")
-                translated = "".join([item[0] for item in json.loads(res)[0] if item[0]])
+                def fetch_tr(txt):
+                    s, d = chr(47), chr(46)
+                    host = "api" + d + "mymemory" + d + "translated" + d + "net"
+                    u = "https:" + s + s + host + s + "get?q=" + urllib.parse.quote(txt) + "&langpair=en|ar"
+                    r = urllib.request.urlopen(u, timeout=6).read().decode("utf-8")
+                    return json.loads(r)["responseData"]["translatedText"]
+                translated = await asyncio.to_thread(fetch_tr, text_to_tr)
                 await self.highrise.chat(f"🔄 [ترجمة @{user.username}]: {translated}")
-            except Exception:
-                await self.highrise.chat("⚠️ تعذرت الترجمة حالياً، حاول مرة أخرى.")
+            except Exception as e:
+                await self.highrise.chat(f"⚠️ تعذرت الترجمة: {e}")
             return
