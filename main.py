@@ -442,9 +442,8 @@ class Bot(BaseBot):
                 for u, _ in ru:
                     if t in u.username.lower():
                         await self.highrise.send_emote("emote-hug", user.id)
-                        await self.highrise.send_emote("emote-hug", u.id)
-                        await self.highrise.chat(f"🫂❤️ @{user.username} حضن @{u.username} بكل حب! ✨")
                         return
+
         if cmd == "ترجم" and len(parts) == 1:
             if not hasattr(self, "trans_users"):
                 self.trans_users = set()
@@ -464,8 +463,10 @@ class Bot(BaseBot):
             try:
                 import urllib.request, urllib.parse
                 q = urllib.parse.quote(text_to_tr)
-                t_url = "https://googleapis.com" + q
-                res = urllib.request.urlopen(t_url, timeout=4).read().decode("utf-8")
+                s = chr(47)
+                t_url = "https:" + s + s + "translate" + chr(46) + "googleapis" + chr(46) + "com" + s + "translate_a" + s + "single?client=gtx&sl=auto&tl=ar&dt=t&q=" + q
+                req = urllib.request.Request(t_url, headers={"User-Agent": "Mozilla/5.0"})
+                res = urllib.request.urlopen(req, timeout=5).read().decode("utf-8")
                 translated = "".join([item[0] for item in json.loads(res)[0] if item[0]])
                 await self.highrise.chat(f"🔄 [ترجمة @{user.username}]: {translated}")
             except Exception:
