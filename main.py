@@ -59,66 +59,6 @@ class Bot(BaseBot):
                 await asyncio.sleep(dur)
         except Exception:
             pass
-
-async def on_user_join(self, user: User, position: Position) -> None:
-        u = user.username.lower()
-        user_bio = ""
-        try:
-            user_info = await self.webapi.get_user(user.id)
-            if user_info and user_info.user:
-                user_bio = getattr(user_info.user, "bio", "") or ""
-        except Exception:
-            pass
-
-        COUNTRY_PRAISES = {
-            "🇸🇦": f"يا هلا ومليون غلا بأهل المملكة العربية السعودية 🇸🇦 دار العز والكرم والهيبة، نورتوا المكان بحضوركم يا @{user.username}! 👑✨",
-            "🇴🇲": f"حيّ الله أهل سلطنة عُمان 🇴🇲 أهل الطيب والأصالة والتاريخ العريق، زاد نور الغرفة بطلتك يا @{user.username}! 🌹✨",
-            "🇾🇪": f"يا مرحبا ترحيبة المطر بأهل اليمن السعيد 🇾🇪 أصل العرب ومنبع الكرم والشهامة، نورتنا يا @{user.username}! ⚔️✨",
-            "🇰🇼": f"هلا وغلا بأهل الكويت 🇰🇼 دار الصباح وأهل الذوق والرقي، تشرفنا بحضورك يا @{user.username}! 💙✨",
-            "🇦🇪": f"مرحبا الساع بأهل الإمارات 🇦🇪 دار زايد وأهل الفخر والإنجاز، نورت الغرفة يا @{user.username}! 🦅✨",
-            "🇧🇭": f"يا هلا ومسهلا بأهل البحرين 🇧🇭 دار الطيب والمحبة، أسعدنا حضورك يا @{user.username}! ❤️✨",
-            "🇶🇦": f"حيّ الله أهل قطر 🇶🇦 أهل العز والمجد والكرم، نورت غرفتنا يا @{user.username}! 🤎✨",
-            "🇪🇬": f"أهلاً وسهلاً بأهل مصر أم الدنيا 🇪🇬 أهل خفة الدم والتاريخ العظيم، نورتنا يا @{user.username}! 🇪🇬✨",
-            "🇮🇶": f"يا هلا بأهل العراق 🇮🇶 أهل الغيرة والكرم والشهامة، نورت المكان يا @{user.username}! 🌴✨",
-            "🇯🇴": f"حيّ الله أهل الأردن 🇯🇴 أهل النشامى والنخوة، تشرفنا بوجودك يا @{user.username}! 🇯🇴✨",
-            "🇵🇸": f"أهلاً وسهلاً بأهل فلسطين 🇵🇸 أهل العزة والصمود، نورت الغرفة بحضورك يا @{user.username}! 🫒✨",
-            "🇱🇧": f"يا هلا بأهل لبنان 🇱🇧 أهل الذوق والجمال، نورتنا يا @{user.username}! 🌲✨",
-            "🇸🇾": f"أهلاً وسهلاً بأهل سوريا 🇸🇾 أهل الكرم والأصالة، زاد نور المكان بوجودك يا @{user.username}! 🌸✨",
-            "🇲🇦": f"مرحباً بأهل المغرب 🇲🇦 أهل الجود والتاريخ العريق، نورت الغرفة يا @{user.username}! ⭐✨",
-            "🇩🇿": f"أهلاً بأهل الجزائر 🇩🇿 بلد المليون شهيد وأهل النخوة، نورتنا يا @{user.username}! 💚✨",
-            "🇹🇳": f"يا هلا بأهل تونس الخضراء 🇹🇳 أهل الطيب والرقي، تشرفنا بحضورك يا @{user.username}! ❤️✨",
-            "🇸🇩": f"حيّ الله أهل السودان 🇸🇩 أهل الكرم وطيبة القلب، نورت الغرفة يا @{user.username}! ✨",
-        }
-
-        if u == CREATOR:
-            m = f"👑✨ {DATA['custom_welcomes'][u]} (@{user.username}) ⚡" if u in DATA["custom_welcomes"] else "<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>"
-            await self.highrise.chat(m)
-        elif u == OWNER:
-            await self.highrise.chat("<b><color=#00BFFF>👑✨ Make way! The Queen & Room Owner @Navy_03 has arrived 💙🌸</color></b>")
-            try:
-                out = (await self.highrise.get_user_outfit(user.id)).outfit
-                cur = list((await self.highrise.get_my_outfit()).outfit)
-                for item in out:
-                    test = [i for i in cur if i.type != item.type] + [item]
-                    try:
-                        await self.highrise.set_outfit(outfit=test)
-                        cur = test
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-        elif u == HAYAM:
-            await self.highrise.chat("<b><color=#DC143C>🥀👑 وَصَلَتِ السُّلْطَانَة وَالغَالِيَة هُيَام (@girl1_.x).. تَزَيَّنَ الرُّوم بِحُضُورِكِ ✨🖤</color></b>")
-        elif u in DATA["custom_welcomes"]:
-            await self.highrise.chat(f"✨ {DATA['custom_welcomes'][u]} (@{user.username}) 👑")
-        else:
-            await self.highrise.chat(f"Welcome @{user.username} to @Navy_03's Room! ✨ منورين 💙")
-
-        full_text = f"{user.username} {user_bio}"
-        for flag, praise in COUNTRY_PRAISES.items():
-            if flag in full_text:
-                await self.highrise.chat(praise)
-                break
     async def on_user_join(self, user: User, position: Position) -> None:
         u = user.username.lower()
         user_bio = ""
@@ -354,7 +294,6 @@ async def on_user_join(self, user: User, position: Position) -> None:
                             except Exception as e:
                                 await self.highrise.chat(f"❌ تعذر الطرد: {e}")
                             return
-
         if is_v and len(parts) >= 2:
             t = clean_user(parts[1])
             ru = (await self.highrise.get_room_users()).content
