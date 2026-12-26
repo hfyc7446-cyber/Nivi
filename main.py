@@ -463,13 +463,36 @@ class Bot(BaseBot):
             try:
                 import urllib.request, urllib.parse
                 def fetch_tr(txt):
+                    q = urllib.parse.quote(txt)
                     s, d = chr(47), chr(46)
-                    host = "api" + d + "mymemory" + d + "translated" + d + "net"
-                    u = "https:" + s + s + host + s + "get?q=" + urllib.parse.quote(txt) + "&langpair=en|ar"
-                    r = urllib.request.urlopen(u, timeout=6).read().decode("utf-8")
-                    return json.loads(r)["responseData"]["translatedText"]
+                    try:
+                        u1 = "https:" + s + s + "clients5" + d + "google" + d + "com" + s + "translate_a" + s + "t?client=dict-chrome-ex&sl=auto&tl=ar&q=" + q
+                        req1 = urllib.request.Request(u1, headers={"User-Agent": "Mozilla/5.0"})
+                        res1 = json.loads(urllib.request.urlopen(req1, timeout=5).read().decode("utf-8"))
+                        if isinstance(res1, list) and res1:
+                            return res1[0][0] if isinstance(res1[0], list) else str(res1[0])
+                    except Exception:
+                        pass
+                    try:
+                        u2 = "https:" + s + s + "ftapi" + d + "pythonanywhere" + d + "com" + s + "translate?sl=en&dl=ar&text=" + q
+                        req2 = urllib.request.Request(u2, headers={"User-Agent": "Mozilla/5.0"})
+                        res2 = json.loads(urllib.request.urlopen(req2, timeout=5).read().decode("utf-8"))
+                        if res2.get("destination-text"):
+                            return res2["destination-text"]
+                    except Exception:
+                        pass
+                    for sub in ["lingva" + d + "ml", "lingva" + d + "lunar" + d + "icu"]:
+                        try:
+                            u3 = "https:" + s + s + sub + s + "api" + s + "v1" + s + "en" + s + "ar" + s + q
+                            req3 = urllib.request.Request(u3, headers={"User-Agent": "Mozilla/5.0"})
+                            res3 = json.loads(urllib.request.urlopen(req3, timeout=5).read().decode("utf-8"))
+                            if res3.get("translation"):
+                                return res3["translation"]
+                        except Exception:
+                            continue
+                    raise Exception("Busy")
                 translated = await asyncio.to_thread(fetch_tr, text_to_tr)
                 await self.highrise.chat(f"🔄 [ترجمة @{user.username}]: {translated}")
-            except Exception as e:
-                await self.highrise.chat(f"⚠️ تعذرت الترجمة: {e}")
+            except Exception:
+                await self.highrise.chat("⚠️ تعذرت الترجمة حالياً، حاول بعد لحظات.")
             return
