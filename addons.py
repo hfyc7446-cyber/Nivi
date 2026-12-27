@@ -1,4 +1,4 @@
-import os, json, time, asyncio, urllib.request, urllib.parse
+import os, json, time, random, asyncio, urllib.request, urllib.parse
 from highrise import Position
 from highrise.models import Item
 
@@ -35,11 +35,18 @@ def _ask_ai(prompt: str, uname: str) -> str:
     if not key:
         return f"⚠️ مفتاح GEMINI_API_KEY غير موجود في Render يا @{uname}."
     sys_p = f"أنت مساعد ذكي وخفيف دم في لعبة Highrise اسمك Navy_Gazelle، أجب بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
-    models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"]
     s, d = chr(47), chr(46)
     host = f"generativelanguage{d}googleapis{d}com"
     last_err = ""
-    for m in models:
+    try:
+        lu = f"https:{s}{s}{host}{s}v1beta{s}models?key={key}"
+        lres = json.loads(urllib.request.urlopen(lu, timeout=8).read().decode("utf-8"))
+        avail = [m["name"].split("/")[-1] for m in lres.get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
+        picked = next((x for x in avail if "flash" in x), avail[0] if avail else "gemini-2.5-flash")
+    except Exception:
+        picked = "gemini-2.5-flash"
+
+    for m in dict.fromkeys([picked, "gemini-2.5-flash", "gemini-2.0-flash"]):
         try:
             u = f"https:{s}{s}{host}{s}v1beta{s}models{s}{m}:generateContent?key={key}"
             body = json.dumps({"contents": [{"parts": [{"text": f"{sys_p}\nالسؤال: {prompt}"}]}]}).encode("utf-8")
@@ -51,6 +58,7 @@ def _ask_ai(prompt: str, uname: str) -> str:
         except Exception as e:
             last_err = str(e)[:60]
     return f"⚠️ تعذر الرد ({last_err}) يا @{uname}."
+
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
     inv = (await bot.highrise.get_inventory()).items
     cur = list((await bot.highrise.get_my_outfit()).outfit)
@@ -58,27 +66,38 @@ async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
     free_pool = {
         "hair_front": [
             "hair_front-n_malenew05", "hair_front-n_malenew01", "hair_front-n_malenew02",
-            "hair_front-n_malenew03", "hair_front-n_malenew04", "hair_front-n_basic2019wavybob",
-            "hair_front-n_basic2019straightlong", "hair_front-n_basic2019ponytail"
+            "hair_front-n_malenew03", "hair_front-n_malenew04", "hair_front-n_malenew06",
+            "hair_front-n_basic2019wavybob", "hair_front-n_basic2019straightlong",
+            "hair_front-n_basic2019ponytail", "hair_front-n_basic2018buzzcut",
+            "hair_front-n_basic2018curlyshort", "hair_front-n_basic2018sidepart"
         ],
         "hair_back": [
             "hair_back-n_malenew05", "hair_back-n_malenew01", "hair_back-n_malenew02",
-            "hair_back-n_malenew03", "hair_back-n_malenew04", "hair_back-n_basic2019wavybob",
-            "hair_back-n_basic2019straightlong", "hair_back-n_basic2019ponytail"
+            "hair_back-n_malenew03", "hair_back-n_malenew04", "hair_back-n_malenew06",
+            "hair_back-n_basic2019wavybob", "hair_back-n_basic2019straightlong",
+            "hair_back-n_basic2019ponytail", "hair_back-n_basic2018buzzcut",
+            "hair_back-n_basic2018curlyshort", "hair_back-n_basic2018sidepart"
         ],
         "shirt": [
-            "shirt-n_room32019denimjackethoodie", "shirt-n_basic2018tshirtwhite",
-            "shirt-n_basic2018tshirtblack", "shirt-n_basic2018hoodiepink", "shirt-n_basic2018hoodieblack"
+            "shirt-n_room32019denimjackethoodie", "shirt-n_starteritems2019raglanwhite",
+            "shirt-n_starteritems2019raglanblack", "shirt-n_starteritems2019tshirtwhite",
+            "shirt-n_starteritems2019tshirtblack", "shirt-n_room12019buttondownblack",
+            "shirt-n_room12019buttondownwhite", "shirt-n_room22019tshirtgrey",
+            "shirt-n_basic2018tshirtwhite", "shirt-n_basic2018tshirtblack"
         ],
         "pants": [
-            "pants-n_starteritems2019cuffedjeanswhite", "pants-n_basic2018pantsblue",
-            "pants-n_basic2018jeansblack", "pants-n_basic2018pantsblack"
-        ],
-        "skirt": [
-            "skirt-n_basic2018skirtblack", "skirt-n_basic2018skirtblue"
+            "pants-n_starteritems2019cuffedjeanswhite", "pants-n_starteritems2019cuffedjeansblue",
+            "pants-n_starteritems2019cuffedjeansblack", "pants-n_room32019baggytrackpantsgrey",
+            "pants-n_room32019baggytrackpantsblack", "pants-n_room12019rippedjeansblue",
+            "pants-n_room12019rippedjeansblack", "pants-n_basic2018pantsblue"
         ],
         "shoes": [
-            "shoes-n_room32019socksneakersgrey", "shoes-n_basic2018sneakersblack", "shoes-n_basic2018sneakerswhite"
+            "shoes-n_room32019socksneakersgrey", "shoes-n_room32019socksneakersblack",
+            "shoes-n_starteritems2019flatswhite", "shoes-n_starteritems2019flatsblack",
+            "shoes-n_room12019sneakersblack", "shoes-n_room12019sneakerswhite"
+        ],
+        "glasses": [
+            "glasses-n_starteritems2019roundframesblack", "glasses-n_room12019aviators"
         ]
     }
 
@@ -97,32 +116,26 @@ async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
 
     work = list(cur)
     applied = 0
-    order = ["hair_front", "hair_back", "dress", "shirt", "pants", "skirt", "shoes", "hat", "glasses"]
-    use_dress = (preset_idx % 2 == 1) and ("dress" in cats) and len(cats["dress"]) > 0
-
-    for c in order:
-        if c not in cats or not cats[c]:
+    for c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "glasses", "hat"]:
+        items = list(cats.get(c, []))
+        if not items:
             continue
-        if use_dress and c in ["shirt", "pants", "skirt"]:
-            continue
-        if not use_dress and c == "dress":
-            continue
-        items = cats[c]
-        cand = items[(preset_idx + len(c)) % len(items)]
-        drop = ["dress", "shirt", "pants", "skirt"] if c == "dress" else (["dress", c] if c in ["shirt", "pants", "skirt"] else [c])
-        test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
-        try:
-            await bot.highrise.set_outfit(outfit=test)
-            after = (await bot.highrise.get_my_outfit()).outfit
-            if any(x.id == cand.id for x in after):
-                work = list(after)
-                applied += 1
-            else:
-                await bot.highrise.set_outfit(outfit=work)
-        except Exception:
-            pass
+        random.Random(preset_idx + len(c)).shuffle(items)
+        for cand in items:
+            drop = ["dress", "shirt", "pants", "skirt"] if c in ["shirt", "pants"] else [c]
+            test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
+            try:
+                await bot.highrise.set_outfit(outfit=test)
+                after = (await bot.highrise.get_my_outfit()).outfit
+                if any(x.id == cand.id for x in after):
+                    work = list(after)
+                    applied += 1
+                    break
+                else:
+                    await bot.highrise.set_outfit(outfit=work)
+            except Exception:
+                pass
     return applied
-
 async def handle_join_addons(bot, user, data) -> bool:
     u = user.username.lower()
     welcomes = {k.lower(): v for k, v in data.get("custom_welcomes", {}).items()}
@@ -130,6 +143,7 @@ async def handle_join_addons(bot, user, data) -> bool:
         await bot.highrise.chat(f"✨ {welcomes[u]} (@{user.username}) 👑"[:195])
         return True
     return False
+
 async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
     msg = " ".join(message.strip().split())
     parts = msg.split(" ")
@@ -273,11 +287,11 @@ async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
         await bot.highrise.teleport(user.id, Position(pt["x"], pt["y"], pt["z"]))
         return True
 
-    if is_m and cmd in ["لبس", "لبس_بنت", "طقم", "غير_لبس"]:
-        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else int(time.time()) % 10
+    if is_m and cmd in ["لبس", "لبس_بنت", "طقم", "غير_لبس", "غير"]:
+        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else random.randint(1, 9999)
         try:
             cnt = await apply_safe_outfit(bot, idx)
-            await bot.highrise.chat(f"👗✨ تم تغيير شعر وطقم البوت ({cnt} قطع) مع ثبات الوجه والبشرة!")
+            await bot.highrise.chat(f"👗✨ تم تغيير شعر وطقم البوت بالكامل ({cnt} قطع) مع ثبات الوجه والبشرة!")
         except Exception as e:
             await bot.highrise.chat(f"❌ خطأ في اللبس: {e}")
         return True
