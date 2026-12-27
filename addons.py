@@ -449,24 +449,26 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير خاص]: {txt}")
         await bot.highrise.chat(f"📩 تم إرسال التقرير الخاص لـ @{user.username}.")
         return True
-
-    return False
     if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
-        await bot.highrise.chat("⏳ جاري سحب الملابس المجانية لحقيبة البوت...")
-        for cat in ["hair_front", "shirt", "pants", "shoes", "eye", "eyebrow", "nose", "mouth"]:
-            try:
-                res = await bot.webapi.get_items(category=cat, rarity="none", limit=15)
-                for it in (res.items if res else []):
-                    try:
-                        await bot.highrise.buy_item(it.item_id)
-                        break
-                    except Exception:
-                        pass
-            except Exception:
-                pass
-        new_inv = (await bot.highrise.get_inventory()).items
         cur = list((await bot.highrise.get_my_outfit()).outfit)
-        final_outfit = _ensure_valid_body_and_face(new_inv, cur)
-        await bot.highrise.set_outfit(outfit=final_outfit)
-        await bot.highrise.chat(f"✅ تم إصلاح اللبس وتعبئة ({len(new_inv)}) قطعة في حقيبة البوت!")
+        inv = list((await bot.highrise.get_inventory()).items)
+        await bot.highrise.chat(f"📦 عدد القطع في حقيبة البوت: {len(inv)} | على جسمه: {len(cur)}")
+
+        # نجمع كل القطع المملوكة فعلياً للبوت (حقيبته + جسمه الحالي) ونثبت البشرة 27
+        by_cat = {}
+        for it in (cur + inv):
+            cat = it.id.split("-")[0]
+            if cat == "body":
+                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=27)
+            else:
+                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=it.active_palette or 0)
+
+        # إذا كان هناك فستان نحذف القميص والبنطلون لتجنب التعارض
+        if "dress" in by_cat or "fullsuit" in by_cat:
+            by_cat.pop("shirt", None)
+            by_cat.pop("pants", None)
+            by_cat.pop("skirt", None)
+
+        await bot.highrise.set_outfit(outfit=list(by_cat.values()))
+        await bot.highrise.chat(f"✅ تم تحديث البشرة الطبيعية (27) وتلبيس ({len(by_cat)}) قطعة مملوكة!")
         return True
