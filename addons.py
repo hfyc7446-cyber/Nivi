@@ -451,3 +451,22 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
         return True
 
     return False
+    if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
+        await bot.highrise.chat("⏳ جاري سحب الملابس المجانية لحقيبة البوت...")
+        for cat in ["hair_front", "shirt", "pants", "shoes", "eye", "eyebrow", "nose", "mouth"]:
+            try:
+                res = await bot.webapi.get_items(category=cat, rarity="none", limit=15)
+                for it in (res.items if res else []):
+                    try:
+                        await bot.highrise.buy_item(it.item_id)
+                        break
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+        new_inv = (await bot.highrise.get_inventory()).items
+        cur = list((await bot.highrise.get_my_outfit()).outfit)
+        final_outfit = _ensure_valid_body_and_face(new_inv, cur)
+        await bot.highrise.set_outfit(outfit=final_outfit)
+        await bot.highrise.chat(f"✅ تم إصلاح اللبس وتعبئة ({len(new_inv)}) قطعة في حقيبة البوت!")
+        return True
