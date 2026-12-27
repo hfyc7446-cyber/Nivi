@@ -292,3 +292,123 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
         except Exception as e:
             await bot.highrise.chat(f"❌ خطأ في التنفيذ: {e}")
         return True
+    if is_m and cmd == "تثبيت" and len(parts) >= 2:
+        pname = parts[1].lower()
+        ru = (await bot.highrise.get_room_users()).content
+        pos = next((p for u, p in ru if u.id == user.id), None)
+        if pos:
+            data.setdefault("places", {})[pname] = {"x": pos.x, "y": pos.y, "z": pos.z}
+            save_fn(data)
+            await bot.highrise.chat(f"📍✨ تم حفظ مكان ({pname}) بشكل مستقل بنجاح!")
+        return True
+
+    if is_m and cmd == "حذف_مكان" and len(parts) >= 2:
+        pname = parts[1].lower()
+        if pname in data.get("places", {}):
+            del data["places"][pname]
+            save_fn(data)
+            await bot.highrise.chat(f"🗑️ تم حذف مكان ({pname}).")
+        else:
+            await bot.highrise.chat(f"⚠️ المكان ({pname}) غير موجود.")
+        return True
+
+    places = {
+        "تحت": data.get("floor1", {"x": 10.0, "y": 0.0, "z": 10.0}),
+        "حديقة": data.get("floor1", {"x": 10.0, "y": 0.0, "z": 10.0}),
+        "باب": data.get("floor1", {"x": 5.0, "y": 0.0, "z": 5.0}),
+        "صالة": data.get("floor1", {"x": 12.0, "y": 0.0, "z": 12.0}),
+        "مسرح": data.get("floor1", {"x": 15.0, "y": 1.0, "z": 10.0}),
+        "مسبح": data.get("floor1", {"x": 8.0, "y": 0.0, "z": 15.0}),
+        "سرير": data.get("floor2", {"x": 10.0, "y": 5.0, "z": 10.0}),
+        "فوق": data.get("floor2", {"x": 10.0, "y": 5.0, "z": 10.0}),
+        "vip": data.get("roof", {"x": 12.0, "y": 8.0, "z": 12.0}),
+        "سطح": data.get("roof", {"x": 10.0, "y": 10.0, "z": 10.0}),
+        "avip": data.get("roof", {"x": 10.0, "y": 10.0, "z": 10.0}),
+    }
+    for k, v in data.get("places", {}).items():
+        places[k.lower()] = v
+
+    if is_v and cmd in ["الاماكن", "أماكن", "مواقع"]:
+        await bot.highrise.chat(f"🗺️ الأماكن المتاحة: {' ، '.join(places.keys())}"[:195])
+        return True
+
+    if is_m and len(parts) == 2 and (parts[0].lower() in places or parts[1].lower() in places):
+        p_first = parts[0].lower() in places
+        pk = (parts[0] if p_first else parts[1]).lower()
+        raw_t = parts[1] if p_first else parts[0]
+        if raw_t.startswith("@") or raw_t.lower() in data.get("aliases", {}):
+            tu = resolve_user(raw_t, data)
+            pt = places[pk]
+            ru = (await bot.highrise.get_room_users()).content
+            for u, _ in ru:
+                if tu == u.username.lower() or tu in u.username.lower():
+                    await bot.highrise.teleport(u.id, Position(pt["x"], pt["y"], pt["z"]))
+                    await bot.highrise.chat(f"🚀 تم نقل @{u.username} إلى ({pk})!")
+                    return True
+
+    if is_v and len(parts) == 1 and cmd in places:
+        pt = places[cmd]
+        await bot.highrise.teleport(user.id, Position(pt["x"], pt["y"], pt["z"]))
+        return True
+
+    if is_m and cmd in ["انسخ", "نسخ", "لبس_يوزر"] and len(parts) >= 2:
+        tname = resolve_user(parts[1], data)
+        ru = (await bot.highrise.get_room_users()).content
+        target_u = next((u for u, _ in ru if tname == u.username.lower() or tname in u.username.lower()), None)
+        if not target_u:
+            await bot.highrise.chat(f"❌ يجب أن يكون @{tname} داخل الغرفة لنسخ لبسه.")
+            return True
+        try:
+            cnt, skipped = await copy_user_outfit_safe(bot, target_u.id)
+            note = f" (تم تجاهل {skipped} قطع بقولد)" if skipped else ""
+            await bot.highrise.chat(f"🪞✨ تم نسخ القطع المجانية من @{target_u.username}{note}!")
+        except Exception as e:
+            await bot.highrise.chat(f"❌ تعذر نسخ اللبس: {e}")
+        return True
+
+    if is_m and cmd in ["لبس", "طقم", "غير_لبس", "غير"]:
+        if len(parts) >= 2 and (parts[1].startswith("@") or not parts[1].isdigit()):
+            tname = resolve_user(parts[1], data)
+            ru = (await bot.highrise.get_room_users()).content
+            target_u = next((u for u, _ in ru if tname == u.username.lower() or tname in u.username.lower()), None)
+            if target_u:
+                try:
+                    cnt, skipped = await copy_user_outfit_safe(bot, target_u.id)
+                    note = f" (تجاهل {skipped} بقولد)" if skipped else ""
+                    await bot.highrise.chat(f"🪞✨ تم نسخ لبس @{target_u.username} المجاني{note}!")
+                except Exception as e:
+                    await bot.highrise.chat(f"❌ خطأ: {e}")
+                return True
+
+        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 0
+        try:
+            cnt = await apply_safe_outfit(bot, idx)
+            await bot.highrise.chat(f"👗✨ تم تغيير اللبس ({cnt} قطع) مع ثبات البشرة الطبيعية والقميص!")
+        except Exception as e:
+            await bot.highrise.chat(f"❌ خطأ في اللبس: {e}")
+        return True
+
+    if is_m and cmd in ["عدد", "المتواجدين"]:
+        ru = (await bot.highrise.get_room_users()).content
+        await bot.highrise.chat(f"👥 المتواجدون حالياً بالروم: {len(ru)} شخص.")
+        return True
+
+    if is_m and cmd in ["اعلان", "تنبيه"] and len(parts) >= 2:
+        text = " ".join(parts[1:])
+        await bot.highrise.chat(f"<b><color=#FFD700>📢 إدارة الروم: {text} ✨</color></b>")
+        return True
+
+    if is_c and cmd in ["سحب_الكل", "تجميع"]:
+        ru = (await bot.highrise.get_room_users()).content
+        my_pos = next((p for u, p in ru if u.id == user.id), None)
+        if my_pos:
+            for u, _ in ru:
+                if u.id != user.id and u.id != bot.highrise.my_id:
+                    try:
+                        await bot.highrise.teleport(u.id, my_pos)
+                    except Exception:
+                        pass
+            await bot.highrise.chat("⚡ تم سحب الجميع إلى موقعك!")
+        return True
+
+    return False
