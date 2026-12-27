@@ -449,7 +449,7 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير خاص]: {txt}")
         await bot.highrise.chat(f"📩 تم إرسال التقرير الخاص لـ @{user.username}.")
         return True
-            if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
+        if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
         cur = list((await bot.highrise.get_my_outfit()).outfit)
         inv = list((await bot.highrise.get_inventory()).items)
         items_to_wear = list(reversed(inv)) if (len(parts) >= 2 and parts[1] == "2") else inv
