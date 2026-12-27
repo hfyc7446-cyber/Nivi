@@ -1,6 +1,7 @@
 import json, os, asyncio
 from highrise import BaseBot, User, Position
 from highrise.models import SessionMetadata
+from addons import handle_addons, handle_join_addons
 
 with open("config.json", "r", encoding="utf-8") as f:
     CONFIG = json.load(f)
@@ -88,6 +89,9 @@ class Bot(BaseBot):
             "🇹🇳": f"يا هلا بأهل تونس الخضراء 🇹🇳 أهل الطيب والرقي، تشرفنا بحضورك يا @{user.username}! ❤️✨",
             "🇸🇩": f"حيّ الله أهل السودان 🇸🇩 أهل الكرم وطيبة القلب، نورت الغرفة يا @{user.username}! ✨",
         }
+        # Join
+        if await handle_join_addons(self, user, DATA):
+            return
 
         if u == CREATOR:
             m = f"👑✨ {DATA['custom_welcomes'][u]} (@{user.username}) ⚡" if u in DATA["custom_welcomes"] else "<b><color=#FFD700>🦅⚡ أَفْسِحُوا الطَّرِيق.. حَضَرَ مَالِكُ القِمَّة وَمُنْشِئُ البُوت (@n_i_f) نَوَّرْتَ الرُّوم 👑🖤</color></b>"
@@ -134,6 +138,10 @@ class Bot(BaseBot):
         is_c, is_t = (uname == CREATOR), (uname in ROYAL_TRIO)
         is_m = (uname in DATA["mods"]) or is_t
         is_v = (uname in DATA["vips"]) or is_m
+        # Addons
+        if await handle_addons(self, user, message, DATA, save_data, ROYAL_TRIO, CREATOR):
+            return
+
 
         if msg in EMOTES:
             if user.id in self.user_loops:
