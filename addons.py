@@ -126,11 +126,7 @@ async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
                 pass
     return applied
 
-            else:
-                await bot.highrise.set_outfit(outfit=work)
-        except Exception:
-            pass
-    return applied
+            
 
 
 async def handle_join_addons(bot, user, data) -> bool:
