@@ -39,11 +39,11 @@ def _ask_ai(prompt: str, uname: str) -> str:
     headers = {"Content-Type": "application/json"}
     host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
     last_err = ""
-    for m in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
+    for m in ["gemini-2.5-flash-lite", "gemini-2.0-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"]:
         try:
             u = f"https://{host}/v1beta/models/{m}:generateContent?key={key}"
             req = urllib.request.Request(u, data=body, headers=headers)
-            res = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
+            res = json.loads(urllib.request.urlopen(req, timeout=25).read().decode("utf-8"))
             ans = res["candidates"][0]["content"]["parts"][0]["text"].strip()
             if ans:
                 return ans[:175]
@@ -52,7 +52,7 @@ def _ask_ai(prompt: str, uname: str) -> str:
             last_err = f"{e.code}: {err_body}"
         except Exception as e:
             last_err = str(e)[:60]
-    return f"⚠️ خطأ ({last_err}) يا @{uname}."
+    return f"⚠️ السيرفر مشغول حالياً، جربي بعد لحظة يا @{uname}."
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
     inv = (await bot.highrise.get_inventory()).items
