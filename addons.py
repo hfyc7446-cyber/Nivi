@@ -30,69 +30,102 @@ async def _alert(bot, data, creator, text):
     await bot.highrise.chat(f"🚨 [حماية @{creator}]: {text}")
 
 def _ask_ai(prompt: str, uname: str) -> str:
-    import json
+    import json, random
     s, d = chr(47), chr(46)
     sys_p = f"أنت مساعد ذكي وخفيف دم في Highrise اسمك Navy_Gazelle، أجب عن أي سؤال عام بالعربية باختصار (أقل من 150 حرف) لـ {uname}."
-    hdr = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
+    hdr = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36", "Accept": "*/*"}
+    seed = random.randint(1, 999999)
+
     try:
-        u1 = "https:" + s + s + "text" + d + "pollinations" + d + "ai" + s + "openai"
-        b1 = json.dumps({"model": "openai", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}]}).encode("utf-8")
-        r1 = json.loads(urllib.request.urlopen(urllib.request.Request(u1, data=b1, headers=hdr), timeout=8).read().decode("utf-8"))
+        u1 = f"https:{s}{s}text{d}pollinations{d}ai{s}openai"
+        b1 = json.dumps({"model": "openai", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}], "seed": seed}).encode("utf-8")
+        r1 = json.loads(urllib.request.urlopen(urllib.request.Request(u1, data=b1, headers=hdr), timeout=7).read().decode("utf-8"))
         ans = r1["choices"][0]["message"]["content"].strip()
         if ans and "<html" not in ans.lower(): return ans[:175]
     except Exception: pass
+
     try:
-        st_u = "https:" + s + s + "duckduckgo" + d + "com" + s + "duckchat" + s + "v1" + s + "status"
-        st_req = urllib.request.Request(st_u, headers={"User-Agent": "Mozilla/5.0", "x-vqd-accept": "1"})
-        vqd = urllib.request.urlopen(st_req, timeout=6).headers.get("x-vqd-4", "")
-        if vqd:
-            ch_u = "https:" + s + s + "duckduckgo" + d + "com" + s + "duckchat" + s + "v1" + s + "chat"
-            ch_h = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0", "x-vqd-4": vqd}
-            ch_b = json.dumps({"model": "gpt-4o-mini", "messages": [{"role": "user", "content": f"{sys_p}\n{prompt}"}]}).encode("utf-8")
-            raw = urllib.request.urlopen(urllib.request.Request(ch_u, data=ch_b, headers=ch_h), timeout=8).read().decode("utf-8")
-            parts_txt = [json.loads(ln[6:]).get("message", "") for ln in raw.splitlines() if ln.startswith("data: {")]
-            ans = "".join(parts_txt).strip()
-            if ans: return ans[:175]
+        u2 = f"https:{s}{s}api{d}deepinfra{d}com{s}v1{s}openai{s}chat{s}completions"
+        b2 = json.dumps({"model": "meta-llama/Meta-Llama-3.1-8B-Instruct", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}], "max_tokens": 120}).encode("utf-8")
+        r2 = json.loads(urllib.request.urlopen(urllib.request.Request(u2, data=b2, headers=hdr), timeout=7).read().decode("utf-8"))
+        ans = r2["choices"][0]["message"]["content"].strip()
+        if ans: return ans[:175]
     except Exception: pass
+
     try:
-        u3 = "https:" + s + s + "www" + d + "blackbox" + d + "ai" + s + "api" + s + "chat"
-        b3 = json.dumps({"messages": [{"role": "user", "content": f"{sys_p}\n{prompt}"}], "codeModelMode": False}).encode("utf-8")
-        ans = urllib.request.urlopen(urllib.request.Request(u3, data=b3, headers=hdr), timeout=8).read().decode("utf-8").strip()
-        if ans and len(ans) > 1 and "<html" not in ans.lower(): return ans[:175]
+        u3 = f"https:{s}{s}api{d}airforce{s}chat{s}completions"
+        b3 = json.dumps({"model": "gpt-4o-mini", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}]}).encode("utf-8")
+        r3 = json.loads(urllib.request.urlopen(urllib.request.Request(u3, data=b3, headers=hdr), timeout=7).read().decode("utf-8"))
+        ans = r3["choices"][0]["message"]["content"].strip()
+        if ans and "<html" not in ans.lower(): return ans[:175]
     except Exception: pass
+
+    try:
+        u4 = f"https:{s}{s}api-inference{d}huggingface{d}co{s}models{s}Qwen{s}Qwen2.5-72B-Instruct{s}v1{s}chat{s}completions"
+        b4 = json.dumps({"model": "Qwen/Qwen2.5-72B-Instruct", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}], "max_tokens": 120}).encode("utf-8")
+        r4 = json.loads(urllib.request.urlopen(urllib.request.Request(u4, data=b4, headers=hdr), timeout=7).read().decode("utf-8"))
+        ans = r4["choices"][0]["message"]["content"].strip()
+        if ans: return ans[:175]
+    except Exception: pass
+
     try:
         q = urllib.parse.quote(f"{sys_p} السؤال: {prompt}")
-        u4 = "https:" + s + s + "text" + d + "pollinations" + d + "ai" + s + q
-        ans = urllib.request.urlopen(urllib.request.Request(u4, headers={"User-Agent": "Mozilla/5.0"}), timeout=8).read().decode("utf-8").strip()
+        u5 = f"https:{s}{s}text{d}pollinations{d}ai{s}{q}?model=mistral&seed={seed}"
+        ans = urllib.request.urlopen(urllib.request.Request(u5, headers=hdr), timeout=7).read().decode("utf-8").strip()
         if ans and len(ans) > 1 and "<html" not in ans.lower(): return ans[:175]
     except Exception: pass
+
     return f"تعذر الاتصال بسيرفرات AI حالياً يا @{uname}، جرب بعد لحظة ✨"
 
 
+
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
+    from highrise.models import Item
     inv = (await bot.highrise.get_inventory()).items
     cur = list((await bot.highrise.get_my_outfit()).outfit)
-    cats = {}
-    for it in inv:
-        c = it.id.split("-")[0]
-        if c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "dress", "skirt", "bag", "glasses", "hat"]:
-            cats.setdefault(c, []).append(it)
+    presets = {
+        1: ["hair_front-n_malenew02", "hair_back-n_malenew02", "eye-n_basic2018femaleeyes1", "eyebrow-n_basic2018eyebrows1", "mouth-basic2018lipfull", "shirt-n_basic2018tshirtwhite", "skirt-n_basic2018skirtblack", "shoes-n_basic2018sneakersblack"],
+        2: ["hair_front-n_malenew01", "hair_back-n_malenew01", "eye-n_basic2018maleeyes1", "eyebrow-n_basic2018maleeyebrows1", "mouth-basic2018thinlips", "shirt-n_basic2018tshirtblack", "pants-n_basic2018pantsblue", "shoes-n_basic2018sneakerswhite"],
+        3: ["hair_front-n_malenew04", "hair_back-n_malenew04", "eye-n_basic2018femaleeyes2", "eyebrow-n_basic2018eyebrows2", "mouth-basic2018lipfull", "shirt-n_basic2018hoodiepink", "pants-n_basic2018jeansblack", "shoes-n_basic2018sneakerswhite"],
+        4: ["hair_front-n_malenew03", "hair_back-n_malenew03", "eye-n_basic2018maleeyes2", "eyebrow-n_basic2018maleeyebrows2", "mouth-basic2018thinlips", "shirt-n_basic2018hoodieblack", "pants-n_basic2018pantsblack", "shoes-n_basic2018sneakersblack"],
+    }
     work = list(cur)
     applied = 0
-    for c, items in cats.items():
-        if preset_idx in [1, 3] and c == "pants":
-            continue
-        if preset_idx in [2, 4] and c in ["dress", "skirt"]:
-            continue
-        cand = items[preset_idx % len(items)]
+    for cid in presets.get(preset_idx, []):
+        c = cid.split("-")[0]
+        cand = Item(type="clothing", amount=1, id=cid, account_bound=False, active_palette=-1)
         drop = ["dress", "shirt", "pants", "skirt"] if c == "dress" else (["dress", c] if c in ["shirt", "pants", "skirt"] else [c])
         test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
         try:
             await bot.highrise.set_outfit(outfit=test)
             after = (await bot.highrise.get_my_outfit()).outfit
-            if any(x.id == cand.id for x in after):
+            if any(x.id == cid for x in after):
                 work = list(after)
                 applied += 1
+            else:
+                await bot.highrise.set_outfit(outfit=work)
+        except Exception:
+            pass
+    if applied == 0:
+        cats = {}
+        for it in inv:
+            c = it.id.split("-")[0]
+            if c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "dress", "skirt", "eye", "mouth"]:
+                cats.setdefault(c, []).append(it)
+        for c, items in cats.items():
+            cand = items[preset_idx % len(items)]
+            drop = ["dress", "shirt", "pants", "skirt"] if c == "dress" else (["dress", c] if c in ["shirt", "pants", "skirt"] else [c])
+            test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
+            try:
+                await bot.highrise.set_outfit(outfit=test)
+                after = (await bot.highrise.get_my_outfit()).outfit
+                if any(x.id == cand.id for x in after):
+                    work = list(after)
+                    applied += 1
+            except Exception:
+                pass
+    return applied
+
             else:
                 await bot.highrise.set_outfit(outfit=work)
         except Exception:
