@@ -449,26 +449,38 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير خاص]: {txt}")
         await bot.highrise.chat(f"📩 تم إرسال التقرير الخاص لـ @{user.username}.")
         return True
-    if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
+        if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
         cur = list((await bot.highrise.get_my_outfit()).outfit)
         inv = list((await bot.highrise.get_inventory()).items)
-        await bot.highrise.chat(f"📦 عدد القطع في حقيبة البوت: {len(inv)} | على جسمه: {len(cur)}")
+        step = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 1
 
-        # نجمع كل القطع المملوكة فعلياً للبوت (حقيبته + جسمه الحالي) ونثبت البشرة 27
+        fem_first = sorted(inv, key=lambda x: 0 if any(w in x.id.lower() for w in ["female", "fem", "dress", "skirt", "wavy", "ponytail", "pink", "heels", "flats"]) else 1)
+
+        grouped = {}
+        for it in fem_first:
+            grouped.setdefault(it.id.split("-")[0], []).append(it)
+
         by_cat = {}
-        for it in (cur + inv):
+        for it in (cur + fem_first):
             cat = it.id.split("-")[0]
-            if cat == "body":
-                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=27)
-            else:
-                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=it.active_palette or 0)
+            pal = 27 if cat == "body" else (it.active_palette or 0)
+            by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=pal)
 
-        # إذا كان هناك فستان نحذف القميص والبنطلون لتجنب التعارض
-        if "dress" in by_cat or "fullsuit" in by_cat:
+        for cat, items_list in grouped.items():
+            if cat == "body":
+                continue
+            chosen = items_list[(step - 1) % len(items_list)]
+            by_cat[cat] = Item(type="clothing", amount=1, id=chosen.id, account_bound=False, active_palette=chosen.active_palette or 0)
+
+        if step % 2 == 1 and "dress" in by_cat:
             by_cat.pop("shirt", None)
             by_cat.pop("pants", None)
             by_cat.pop("skirt", None)
+        else:
+            by_cat.pop("dress", None)
 
         await bot.highrise.set_outfit(outfit=list(by_cat.values()))
-        await bot.highrise.chat(f"✅ تم تحديث البشرة الطبيعية (27) وتلبيس ({len(by_cat)}) قطعة مملوكة!")
+        await bot.highrise.chat(f"👗✨ تم تلبيس طقم بناتي رقم ({step}) من حقيبة البوت ببشرة (27)!")
         return True
+
+    return False
