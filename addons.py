@@ -34,95 +34,83 @@ def _ask_ai(prompt: str, uname: str) -> str:
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         return f"⚠️ مفتاح GEMINI_API_KEY غير موجود في Render يا @{uname}."
-    sys_p = f"أنت مساعد ذكي وخفيف دم في لعبة Highrise اسمك Navy_Gazelle، أجب بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
-    s, d = chr(47), chr(46)
-    host = f"generativelanguage{d}googleapis{d}com"
+    sys_p = f"أنتِ مساعدة ذكية وخفيفة دم في لعبة Highrise اسمك Navy_Gazelle، أجيبي بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
+    body = json.dumps({"contents": [{"parts": [{"text": f"{sys_p}\nالسؤال: {prompt}"}]}]}).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
     last_err = ""
-    try:
-        lu = f"https:{s}{s}{host}{s}v1beta{s}models?key={key}"
-        lres = json.loads(urllib.request.urlopen(lu, timeout=8).read().decode("utf-8"))
-        avail = [m["name"].split("/")[-1] for m in lres.get("models", []) if "generateContent" in m.get("supportedGenerationMethods", [])]
-        picked = next((x for x in avail if "flash" in x), avail[0] if avail else "gemini-2.5-flash")
-    except Exception:
-        picked = "gemini-2.5-flash"
-
-    for m in dict.fromkeys([picked, "gemini-2.5-flash", "gemini-2.0-flash"]):
+    for m in ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest"]:
         try:
-            u = f"https:{s}{s}{host}{s}v1beta{s}models{s}{m}:generateContent?key={key}"
-            body = json.dumps({"contents": [{"parts": [{"text": f"{sys_p}\nالسؤال: {prompt}"}]}]}).encode("utf-8")
-            req = urllib.request.Request(u, data=body, headers={"Content-Type": "application/json"})
+            u = f"https://{host}/v1beta/models/{m}:generateContent?key={key}"
+            req = urllib.request.Request(u, data=body, headers=headers)
             res = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
             ans = res["candidates"][0]["content"]["parts"][0]["text"].strip()
             if ans:
                 return ans[:175]
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")[:70]
+            last_err = f"{e.code}: {err_body}"
         except Exception as e:
             last_err = str(e)[:60]
-    return f"⚠️ تعذر الرد ({last_err}) يا @{uname}."
+    return f"⚠️ خطأ ({last_err}) يا @{uname}."
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
     inv = (await bot.highrise.get_inventory()).items
     cur = list((await bot.highrise.get_my_outfit()).outfit)
+    work = list(cur)
+    applied = 0
 
-    free_pool = {
-        "hair_front": [
-            "hair_front-n_malenew05", "hair_front-n_malenew01", "hair_front-n_malenew02",
-            "hair_front-n_malenew03", "hair_front-n_malenew04", "hair_front-n_malenew06",
-            "hair_front-n_basic2019wavybob", "hair_front-n_basic2019straightlong",
-            "hair_front-n_basic2019ponytail", "hair_front-n_basic2018buzzcut",
-            "hair_front-n_basic2018curlyshort", "hair_front-n_basic2018sidepart"
-        ],
-        "hair_back": [
-            "hair_back-n_malenew05", "hair_back-n_malenew01", "hair_back-n_malenew02",
-            "hair_back-n_malenew03", "hair_back-n_malenew04", "hair_back-n_malenew06",
-            "hair_back-n_basic2019wavybob", "hair_back-n_basic2019straightlong",
-            "hair_back-n_basic2019ponytail", "hair_back-n_basic2018buzzcut",
-            "hair_back-n_basic2018curlyshort", "hair_back-n_basic2018sidepart"
-        ],
+    girl_hairs = [
+        "n_basic2019wavybob", "n_basic2019straightlong",
+        "n_basic2019ponytail", "n_basic2018sidepart", "n_malenew02", "n_malenew04"
+    ]
+    inv_hairs = [it.id.split("-", 1)[1] for it in inv if it.id.startswith("hair_front-")]
+    all_hairs = list(dict.fromkeys(inv_hairs + girl_hairs))
+    random.Random(preset_idx + 1).shuffle(all_hairs)
+
+    for hname in all_hairs:
+        hf = Item(type="clothing", amount=1, id=f"hair_front-{hname}", account_bound=False, active_palette=0)
+        hb = Item(type="clothing", amount=1, id=f"hair_back-{hname}", account_bound=False, active_palette=0)
+        test = [i for i in work if not i.id.startswith("hair_front-") and not i.id.startswith("hair_back-")] + [hf, hb]
+        try:
+            await bot.highrise.set_outfit(outfit=test)
+            after = (await bot.highrise.get_my_outfit()).outfit
+            if any(x.id == hf.id for x in after):
+                work = list(after)
+                applied += 1
+                break
+            await bot.highrise.set_outfit(outfit=work)
+        except Exception:
+            pass
+
+    pools = {
+        "eye": ["eye-n_basic2018femaleeyes1", "eye-n_basic2018femaleeyes2", "eye-n_basic2018femaleeyes3"],
+        "eyebrow": ["eyebrow-n_basic2018eyebrows1", "eyebrow-n_basic2018eyebrows2", "eyebrow-n_basic2018eyebrows3"],
+        "nose": ["nose-n_basic2018newnose1", "nose-n_basic2018newnose2"],
+        "mouth": ["mouth-basic2018lipfull", "mouth-n_basic2018smirk"],
         "shirt": [
-            "shirt-n_room32019denimjackethoodie", "shirt-n_starteritems2019raglanwhite",
-            "shirt-n_starteritems2019raglanblack", "shirt-n_starteritems2019tshirtwhite",
-            "shirt-n_starteritems2019tshirtblack", "shirt-n_room12019buttondownblack",
-            "shirt-n_room12019buttondownwhite", "shirt-n_room22019tshirtgrey",
-            "shirt-n_basic2018tshirtwhite", "shirt-n_basic2018tshirtblack"
+            "shirt-n_starteritems2019raglanwhite", "shirt-n_starteritems2019tshirtwhite",
+            "shirt-n_room12019sweaterwithbuttondownwhite", "shirt-n_basic2018hoodiepink",
+            "shirt-n_basic2018tshirtwhite", "shirt-n_room32019denimjackethoodie"
         ],
         "pants": [
             "pants-n_starteritems2019cuffedjeanswhite", "pants-n_starteritems2019cuffedjeansblue",
-            "pants-n_starteritems2019cuffedjeansblack", "pants-n_room32019baggytrackpantsgrey",
-            "pants-n_room32019baggytrackpantsblack", "pants-n_room12019rippedjeansblue",
-            "pants-n_room12019rippedjeansblack", "pants-n_basic2018pantsblue"
+            "pants-n_basic2018jeansblack", "pants-n_room12019rippedjeansblue"
         ],
         "shoes": [
-            "shoes-n_room32019socksneakersgrey", "shoes-n_room32019socksneakersblack",
             "shoes-n_starteritems2019flatswhite", "shoes-n_starteritems2019flatsblack",
-            "shoes-n_room12019sneakersblack", "shoes-n_room12019sneakerswhite"
+            "shoes-n_room32019socksneakersgrey", "shoes-n_basic2018sneakerswhite"
         ],
-        "glasses": [
-            "glasses-n_starteritems2019roundframesblack", "glasses-n_room12019aviators"
-        ]
+        "glasses": ["glasses-n_starteritems2019roundframesblack", "glasses-n_room12019aviators"]
     }
 
-    cats = {}
-    for it in inv:
-        c = it.id.split("-")[0]
-        if c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "dress", "skirt", "glasses", "hat"]:
-            cats.setdefault(c, []).append(it)
-
-    for c, ids in free_pool.items():
-        cats.setdefault(c, [])
-        existing = {x.id for x in cats[c]}
-        for fid in ids:
-            if fid not in existing:
-                cats[c].append(Item(type="clothing", amount=1, id=fid, account_bound=False, active_palette=0))
-
-    work = list(cur)
-    applied = 0
-    for c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "glasses", "hat"]:
-        items = list(cats.get(c, []))
-        if not items:
-            continue
-        random.Random(preset_idx + len(c)).shuffle(items)
-        for cand in items:
-            drop = ["dress", "shirt", "pants", "skirt"] if c in ["shirt", "pants"] else [c]
+    for cat in ["eye", "eyebrow", "nose", "mouth", "shirt", "pants", "shoes", "glasses"]:
+        inv_c = [it for it in inv if it.id.startswith(f"{cat}-")]
+        free_c = [Item(type="clothing", amount=1, id=fid, account_bound=False, active_palette=0) for fid in pools[cat]]
+        candidates = inv_c + free_c
+        random.Random(preset_idx + len(cat)).shuffle(candidates)
+        for cand in candidates:
+            drop = ["dress", "shirt", "pants", "skirt"] if cat in ["shirt", "pants"] else [cat]
             test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
             try:
                 await bot.highrise.set_outfit(outfit=test)
@@ -131,8 +119,7 @@ async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
                     work = list(after)
                     applied += 1
                     break
-                else:
-                    await bot.highrise.set_outfit(outfit=work)
+                await bot.highrise.set_outfit(outfit=work)
             except Exception:
                 pass
     return applied
@@ -291,7 +278,7 @@ async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
         idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else random.randint(1, 9999)
         try:
             cnt = await apply_safe_outfit(bot, idx)
-            await bot.highrise.chat(f"👗✨ تم تغيير شعر وطقم البوت بالكامل ({cnt} قطع) مع ثبات الوجه والبشرة!")
+            await bot.highrise.chat(f"👗✨ تم تغيير الملامح والشعر واللبس البناتي ({cnt} قطع) مع ثبات البشرة الطبيعية!")
         except Exception as e:
             await bot.highrise.chat(f"❌ خطأ في اللبس: {e}")
         return True
