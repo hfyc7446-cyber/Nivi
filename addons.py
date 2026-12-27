@@ -6,10 +6,16 @@ from highrise.models import Item
 
 _MSG_HIST = {}
 
+# =========================================================
+# 1. أدوات المساعدة والألقاب
+# =========================================================
 def resolve_user(token: str, data: dict) -> str:
     clean = token.strip().replace("@", "").strip().lower()
     return data.get("aliases", {}).get(clean, clean)
 
+# =========================================================
+# 2. نظام الحماية وكشف الهكر والتنبيهات
+# =========================================================
 HACK_PATTERNS = [
     r"import\s+", r"eval\(", r"exec\(", r"os\.system", r"subprocess",
     r"__import__", r"http[s]?://", r"discord\.gg", r"token", r"api_key",
@@ -45,7 +51,9 @@ async def _alert(bot, data: dict, creator: str, text: str):
             await bot.highrise.send_message(conv_id, f"🚨 [إشعار حماية]: {text}")
         except Exception:
             pass
-
+# =========================================================
+# 3. نظام الملابس الآمن ومنع تبييض البشرة (27)
+# =========================================================
 def _ensure_valid_body_and_face(items: list[Item], fallback_outfit: list[Item]) -> list[Item]:
     by_cat = {}
     for it in items:
@@ -58,33 +66,14 @@ def _ensure_valid_body_and_face(items: list[Item], fallback_outfit: list[Item]) 
     by_cat["body"] = Item(type="clothing", amount=1, id="body-flesh", account_bound=False, active_palette=skin)
 
     fb_map = {it.id.split("-")[0]: it for it in fallback_outfit}
-    defaults = {
-        "eye": Item(type="clothing", amount=1, id="eye-n_basic2018femaleeyes1", account_bound=False, active_palette=0),
-        "eyebrow": Item(type="clothing", amount=1, id="eyebrow-n_basic2018eyebrows1", account_bound=False, active_palette=0),
-        "nose": Item(type="clothing", amount=1, id="nose-n_basic2018newnose1", account_bound=False, active_palette=0),
-        "mouth": Item(type="clothing", amount=1, id="mouth-basic2018lipfull", account_bound=False, active_palette=0),
-        "shirt": Item(type="clothing", amount=1, id="shirt-n_starteritems2019tshirtwhite", account_bound=False, active_palette=0),
-        "pants": Item(type="clothing", amount=1, id="pants-n_starteritems2019cuffedjeansblue", account_bound=False, active_palette=0),
-        "shoes": Item(type="clothing", amount=1, id="shoes-n_starteritems2019flatswhite", account_bound=False, active_palette=0),
-    }
+    for req in ["eye", "eyebrow", "nose", "mouth", "shirt", "pants", "shoes"]:
+        if req not in by_cat and req in fb_map:
+            by_cat[req] = fb_map[req]
 
-    for req in ["eye", "eyebrow", "nose", "mouth"]:
-        if req not in by_cat:
-            by_cat[req] = fb_map.get(req, defaults[req])
-
-    has_full = ("dress" in by_cat) or ("fullsuit" in by_cat)
-    if not has_full:
-        if "shirt" not in by_cat:
-            by_cat["shirt"] = fb_map.get("shirt", defaults["shirt"])
-        if "pants" not in by_cat and "skirt" not in by_cat:
-            by_cat["pants"] = fb_map.get("pants", fb_map.get("skirt", defaults["pants"]))
-    else:
+    if "dress" in by_cat or "fullsuit" in by_cat:
         by_cat.pop("shirt", None)
         by_cat.pop("pants", None)
         by_cat.pop("skirt", None)
-
-    if "shoes" not in by_cat:
-        by_cat["shoes"] = fb_map.get("shoes", defaults["shoes"])
 
     return list(by_cat.values())
 
@@ -140,62 +129,30 @@ async def copy_user_outfit_safe(bot, target_id: str) -> tuple[int, int]:
     return len(final_outfit), skipped_paid
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
-    custom_sets = [
-        [
-            "Red Off-Shoulder Track Jacket",
-            "Pleated Black Skirt",
-            "Black High Tops",
-            "Afro Pom Poms",
-            "Lifted Eyes",
-            "Dainty Nose",
-        ],
-        [
-            "Red Off-Shoulder Track Jacket",
-            "Pleated Black Skirt",
-            "Black High Tops",
-            "Afro Pom Poms",
-            "Sleepy Round (Fem)",
-            "Slope Nose",
-        ],
-        [
-            "Red Off-Shoulder Track Jacket",
-            "Pleated Black Skirt",
-            "Black High Tops",
-            "Blown Back Waves",
-            "Energetic Eyes",
-            "Dainty Nose",
-        ],
-        [
-            "Red Off-Shoulder Track Jacket",
-            "Black High Tops",
-            "Blown Back Waves",
-            "Bishonen Eyes",
-            "Slope Nose",
-        ],
-    ]
-
-    idx = (preset_idx - 1) % len(custom_sets) if preset_idx > 0 else random.randrange(len(custom_sets))
-    chosen_names = custom_sets[idx]
-
     cur = list((await bot.highrise.get_my_outfit()).outfit)
-    picked_items = []
+    inv = list((await bot.highrise.get_inventory()).items)
+    items_to_wear = list(reversed(inv)) if preset_idx == 2 else inv
 
-    for name in chosen_names:
-        try:
-            res = await bot.webapi.get_items(item_name=name, limit=3)
-            if res and res.items:
-                match = next((x for x in res.items if x.item_name.lower() == name.lower()), res.items[0])
-                picked_items.append(
-                    Item(type="clothing", amount=1, id=match.item_id, account_bound=False, active_palette=0)
-                )
-        except Exception:
-            pass
+    by_cat = {}
+    for it in (cur + items_to_wear):
+        cat = it.id.split("-")[0]
+        if cat == "body":
+            by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=27)
+        else:
+            by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=it.active_palette or 0)
 
-    final_outfit = _ensure_valid_body_and_face(picked_items, cur)
+    if "dress" in by_cat or "fullsuit" in by_cat:
+        by_cat.pop("shirt", None)
+        by_cat.pop("pants", None)
+        by_cat.pop("skirt", None)
+
+    final_outfit = list(by_cat.values())
     await bot.highrise.set_outfit(outfit=final_outfit)
     return len(final_outfit)
 
-
+# =========================================================
+# 4. دالة الدخول (مرتبطة بـ main.py)
+# =========================================================
 async def handle_join_addons(bot, user, data: dict) -> bool:
     u = user.username.lower()
     if u in ["navy_03", "n_i_f", "girl1_.x"]:
@@ -206,6 +163,9 @@ async def handle_join_addons(bot, user, data: dict) -> bool:
         await bot.highrise.chat(f"✨ {welcomes[u]} (@{user.username}) 👑"[:195])
         return True
     return False
+# =========================================================
+# 5. معالج الأوامر الرئيسية للإضافات (مرتبط بـ main.py)
+# =========================================================
 async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio: list, creator: str) -> bool:
     msg = " ".join(message.strip().split())
     parts = msg.split(" ")
@@ -234,7 +194,7 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             save_fn(data)
             return True
 
-    if is_m and cmd in ["افحص", "فحص", "الاختراقات", "اشعارات"]:
+    if is_m and cmd in ["افحص", "فحص", "الاختراقات", "اشعارات", "تقرير", "فحص_خاص", "اشعار_خاص"]:
         ru = (await bot.highrise.get_room_users()).content
         total_users = len(ru)
         suspects = [f"@{u.username}" for u, _ in ru if _is_crash_or_hack(u.username)]
@@ -247,6 +207,8 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             status_txt = f"✅ تم الفحص: الغرفة آمنة 100% ولا يوجد أي هكر ({total_users} متصل)."
         try:
             await bot.highrise.send_whisper(user.id, f"🔍 [إشعار الفحص]: {status_txt}"[:195])
+            if data.get("creator_conv_id"):
+                await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير الفحص]: {status_txt}")
             await bot.highrise.chat(f"📩 تم فحص الغرفة وإرسال التقرير في الخاص لـ @{user.username}.")
         except Exception:
             await bot.highrise.chat(f"🔍 [تقرير @{user.username}]: {status_txt}"[:195])
@@ -395,7 +357,7 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
             await bot.highrise.chat(f"❌ تعذر نسخ اللبس: {e}")
         return True
 
-    if is_m and cmd in ["لبس", "طقم", "غير_لبس", "غير"]:
+    if is_m and cmd in ["لبس", "طقم", "غير_لبس", "غير", "صلح_البوت", "تجهيز_البوت"]:
         if len(parts) >= 2 and (parts[1].startswith("@") or not parts[1].isdigit()):
             tname = resolve_user(parts[1], data)
             ru = (await bot.highrise.get_room_users()).content
@@ -409,10 +371,10 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
                     await bot.highrise.chat(f"❌ خطأ: {e}")
                 return True
 
-        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 0
+        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 1
         try:
             cnt = await apply_safe_outfit(bot, idx)
-            await bot.highrise.chat(f"👗✨ تم تغيير اللبس ({cnt} قطع) مع ثبات البشرة الطبيعية والقميص!")
+            await bot.highrise.chat(f"👗✨ تم تلبيس الطقم ({idx}) من الحقيبة ({cnt} قطع) ببشرة طبيعية (27)!")
         except Exception as e:
             await bot.highrise.chat(f"❌ خطأ في اللبس: {e}")
         return True
@@ -439,37 +401,5 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
                         pass
             await bot.highrise.chat("⚡ تم سحب الجميع إلى موقعك!")
         return True
-    if is_m and cmd in ["تقرير", "فحص_خاص", "اشعار_خاص"]:
-        ru = (await bot.highrise.get_room_users()).content
-        suspects = [f"@{u.username}" for u, _ in ru if _is_crash_or_hack(u.username)]
-        logs = data.get("notifications", [])[-3:]
-        txt = f"⚠️ مشبوهين: {', '.join(suspects)}" if suspects else (logs[-1] if logs else f"✅ الغرفة آمنة 100% ({len(ru)} متصل)")
-        await bot.highrise.send_whisper(user.id, f"🔍 {txt}"[:195])
-        if data.get("creator_conv_id"):
-            await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير خاص]: {txt}")
-        await bot.highrise.chat(f"📩 تم إرسال التقرير الخاص لـ @{user.username}.")
-        return True
-        if is_m and cmd in ["صلح_البوت", "تجهيز_البوت"]:
-        cur = list((await bot.highrise.get_my_outfit()).outfit)
-        inv = list((await bot.highrise.get_inventory()).items)
-        items_to_wear = list(reversed(inv)) if (len(parts) >= 2 and parts[1] == "2") else inv
-
-        by_cat = {}
-        for it in (cur + items_to_wear):
-            cat = it.id.split("-")[0]
-            if cat == "body":
-                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=27)
-            else:
-                by_cat[cat] = Item(type="clothing", amount=1, id=it.id, account_bound=False, active_palette=it.active_palette or 0)
-
-        if "dress" in by_cat or "fullsuit" in by_cat:
-            by_cat.pop("shirt", None)
-            by_cat.pop("pants", None)
-            by_cat.pop("skirt", None)
-
-        await bot.highrise.set_outfit(outfit=list(by_cat.values()))
-        await bot.highrise.chat(f"✅ تم تحديث البشرة (27) وتلبيس الطقم ({'2' if len(parts) >= 2 and parts[1] == '2' else '1'}) بنجاح!")
-        return True
-
 
     return False
