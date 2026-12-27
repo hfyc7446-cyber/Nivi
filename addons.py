@@ -31,18 +31,21 @@ def _is_crash_or_hack(text: str) -> str | None:
 async def _alert(bot, data: dict, creator: str, text: str):
     data.setdefault("notifications", []).append(text)
     data["notifications"] = data["notifications"][-25:]
-    sent_w = False
     try:
         ru = (await bot.highrise.get_room_users()).content
         for u, _ in ru:
             if u.username.lower() == creator.lower():
                 await bot.highrise.send_whisper(u.id, f"🚨 [حماية]: {text}"[:195])
-                sent_w = True
                 break
     except Exception:
         pass
-    if not sent_w:
-        await bot.highrise.chat(f"🚨 [حماية @{creator}]: {text}"[:195])
+    conv_id = data.get("creator_conv_id")
+    if conv_id:
+        try:
+            await bot.highrise.send_message(conv_id, f"🚨 [إشعار حماية]: {text}")
+        except Exception:
+            pass
+
 def _ensure_valid_body_and_face(items: list[Item], fallback_outfit: list[Item]) -> list[Item]:
     by_cat = {}
     for it in items:
@@ -137,35 +140,61 @@ async def copy_user_outfit_safe(bot, target_id: str) -> tuple[int, int]:
     return len(final_outfit), skipped_paid
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
+    custom_sets = [
+        [
+            "Red Off-Shoulder Track Jacket",
+            "Pleated Black Skirt",
+            "Black High Tops",
+            "Afro Pom Poms",
+            "Lifted Eyes",
+            "Dainty Nose",
+        ],
+        [
+            "Red Off-Shoulder Track Jacket",
+            "Pleated Black Skirt",
+            "Black High Tops",
+            "Afro Pom Poms",
+            "Sleepy Round (Fem)",
+            "Slope Nose",
+        ],
+        [
+            "Red Off-Shoulder Track Jacket",
+            "Pleated Black Skirt",
+            "Black High Tops",
+            "Blown Back Waves",
+            "Energetic Eyes",
+            "Dainty Nose",
+        ],
+        [
+            "Red Off-Shoulder Track Jacket",
+            "Black High Tops",
+            "Blown Back Waves",
+            "Bishonen Eyes",
+            "Slope Nose",
+        ],
+    ]
+
+    idx = (preset_idx - 1) % len(custom_sets) if preset_idx > 0 else random.randrange(len(custom_sets))
+    chosen_names = custom_sets[idx]
+
     cur = list((await bot.highrise.get_my_outfit()).outfit)
-    inv = (await bot.highrise.get_inventory()).items
+    picked_items = []
 
-    inv_map = {}
-    for it in inv:
-        inv_map.setdefault(it.id.split("-")[0], []).append(it)
+    for name in chosen_names:
+        try:
+            res = await bot.webapi.get_items(item_name=name, limit=3)
+            if res and res.items:
+                match = next((x for x in res.items if x.item_name.lower() == name.lower()), res.items[0])
+                picked_items.append(
+                    Item(type="clothing", amount=1, id=match.item_id, account_bound=False, active_palette=0)
+                )
+        except Exception:
+            pass
 
-    tops = inv_map.get("shirt", []) + inv_map.get("dress", [])
-    bots = inv_map.get("pants", []) + inv_map.get("skirt", [])
-    shoes = inv_map.get("shoes", [])
-    hairs_f = inv_map.get("hair_front", [])
-    hairs_b = inv_map.get("hair_back", [])
-
-    idx = (preset_idx - 1) if preset_idx > 0 else random.randrange(100)
-    picked = []
-    if tops:
-        picked.append(tops[idx % len(tops)])
-    if bots:
-        picked.append(bots[idx % len(bots)])
-    if shoes:
-        picked.append(shoes[idx % len(shoes)])
-    if hairs_f:
-        picked.append(hairs_f[idx % len(hairs_f)])
-    if hairs_b:
-        picked.append(hairs_b[idx % len(hairs_b)])
-
-    final_outfit = _ensure_valid_body_and_face(picked, cur)
+    final_outfit = _ensure_valid_body_and_face(picked_items, cur)
     await bot.highrise.set_outfit(outfit=final_outfit)
     return len(final_outfit)
+
 
 async def handle_join_addons(bot, user, data: dict) -> bool:
     u = user.username.lower()
@@ -409,6 +438,16 @@ async def handle_addons(bot, user, message: str, data: dict, save_fn, royal_trio
                     except Exception:
                         pass
             await bot.highrise.chat("⚡ تم سحب الجميع إلى موقعك!")
+        return True
+    if is_m and cmd in ["تقرير", "فحص_خاص", "اشعار_خاص"]:
+        ru = (await bot.highrise.get_room_users()).content
+        suspects = [f"@{u.username}" for u, _ in ru if _is_crash_or_hack(u.username)]
+        logs = data.get("notifications", [])[-3:]
+        txt = f"⚠️ مشبوهين: {', '.join(suspects)}" if suspects else (logs[-1] if logs else f"✅ الغرفة آمنة 100% ({len(ru)} متصل)")
+        await bot.highrise.send_whisper(user.id, f"🔍 {txt}"[:195])
+        if data.get("creator_conv_id"):
+            await bot.highrise.send_message(data["creator_conv_id"], f"🔍 [تقرير خاص]: {txt}")
+        await bot.highrise.chat(f"📩 تم إرسال التقرير الخاص لـ @{user.username}.")
         return True
 
     return False
