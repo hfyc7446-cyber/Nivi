@@ -1,4 +1,4 @@
-import os, json, time, random, asyncio, urllib.request, urllib.parse
+import time, random
 from highrise import Position
 from highrise.models import Item
 
@@ -20,99 +20,80 @@ def _is_crash(text: str) -> str | None:
 async def _alert(bot, data, creator, text):
     data.setdefault("notifications", []).append(text)
     data["notifications"] = data["notifications"][-20:]
+    sent_w = False
     try:
         ru = (await bot.highrise.get_room_users()).content
         for u, _ in ru:
             if u.username.lower() == creator.lower():
                 await bot.highrise.send_whisper(u.id, f"🚨 [إشعار حماية]: {text}")
+                sent_w = True
                 break
     except Exception:
         pass
-    await bot.highrise.chat(f"🚨 [حماية @{creator}]: {text}")
-
-def _ask_ai(prompt: str, uname: str) -> str:
-    import os, json
-    s, d = chr(47), chr(46)
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    sys_p = f"أنتِ مساعدة ذكية وخفيفة دم في Highrise اسمك Navy_Gazelle، أجيبي بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
-    try:
-        u = f"https:{s}{s}api{d}groq{d}com{s}openai{s}v1{s}chat{s}completions"
-        body = json.dumps({"model": "llama-3.3-70b-versatile", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}], "max_tokens": 120}).encode("utf-8")
-        req = urllib.request.Request(u, data=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "User-Agent": "Mozilla/5.0"})
-        res = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
-        return res["choices"][0]["message"]["content"].strip()[:175]
-    except Exception as e:
-        return f"⚠️ خطأ: {str(e)[:70]}"
+    if not sent_w:
+        await bot.highrise.chat(f"🚨 [حماية @{creator}]: {text}")
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
-    inv = (await bot.highrise.get_inventory()).items
     cur = list((await bot.highrise.get_my_outfit()).outfit)
-    work = list(cur)
-    applied = 0
+    inv = (await bot.highrise.get_inventory()).items
+    skin = next((i.active_palette for i in cur if i.id.startswith("body-")), 27)
+    if skin in (0, 1, -1):
+        skin = 27
+    body = Item(type="clothing", amount=1, id="body-flesh", account_bound=False, active_palette=skin)
 
-    girl_hairs = [
-        "n_basic2019wavybob", "n_basic2019straightlong",
-        "n_basic2019ponytail", "n_basic2018sidepart", "n_malenew02", "n_malenew04"
+    outfits = [
+        ("n_basic2019wavybob", "eye-n_basic2018femaleeyes1", "eyebrow-n_basic2018eyebrows1", "nose-n_basic2018newnose1", "mouth-basic2018lipfull", "shirt-n_starteritems2019raglanwhite", "pants-n_starteritems2019cuffedjeansblue", "shoes-n_starteritems2019flatswhite"),
+        ("n_basic2019straightlong", "eye-n_basic2018femaleeyes2", "eyebrow-n_basic2018eyebrows2", "nose-n_basic2018newnose2", "mouth-basic2018lipfull", "shirt-n_room12019sweaterwithbuttondownwhite", "pants-n_starteritems2019cuffedjeanswhite", "shoes-n_starteritems2019flatsblack"),
+        ("n_basic2019ponytail", "eye-n_basic2018femaleeyes3", "eyebrow-n_basic2018eyebrows3", "nose-n_basic2018newnose1", "mouth-n_basic2018smirk", "shirt-n_starteritems2019tshirtwhite", "pants-n_room12019rippedjeansblue", "shoes-n_room32019socksneakersgrey"),
+        ("n_basic2018sidepart", "eye-n_basic2018femaleeyes1", "eyebrow-n_basic2018eyebrows2", "nose-n_basic2018newnose2", "mouth-basic2018lipfull", "shirt-n_room32019denimjackethoodie", "pants-n_basic2018jeansblack", "shoes-n_basic2018sneakerswhite"),
+        ("n_basic2019straightlong", "eye-n_basic2018femaleeyes2", "eyebrow-n_basic2018eyebrows1", "nose-n_basic2018newnose1", "mouth-basic2018lipfull", "shirt-n_basic2018hoodiepink", "pants-n_starteritems2019cuffedjeanswhite", "shoes-n_starteritems2019flatswhite"),
+        ("n_malenew01", "eye-n_basic2018maleeyes1", "eyebrow-n_basic2018maleeyebrows1", "nose-n_basic2018newnose1", "mouth-basic2018thinlips", "shirt-n_starteritems2019tshirtblack", "pants-n_starteritems2019cuffedjeansblue", "shoes-n_starteritems2019sneakersblack"),
+        ("n_malenew03", "eye-n_basic2018maleeyes2", "eyebrow-n_basic2018maleeyebrows2", "nose-n_basic2018newnose2", "mouth-n_basic2018smirk", "shirt-n_room32019denimjackethoodie", "pants-n_basic2018jeansblack", "shoes-n_basic2018sneakerswhite"),
+        ("n_malenew05", "eye-n_basic2018maleeyes1", "eyebrow-n_basic2018maleeyebrows2", "nose-n_basic2018newnose1", "mouth-basic2018thinlips", "shirt-n_starteritems2019raglanblack", "pants-n_room12019rippedjeansblue", "shoes-n_room32019socksneakersgrey"),
+        ("n_basic2019wavybob", "eye-n_basic2018femaleeyes3", "eyebrow-n_basic2018eyebrows1", "nose-n_basic2018newnose2", "mouth-basic2018lipfull", "shirt-n_starteritems2019tshirtblack", "pants-n_starteritems2019cuffedjeansblue", "shoes-n_starteritems2019flatsblack"),
+        ("n_basic2019ponytail", "eye-n_basic2018femaleeyes1", "eyebrow-n_basic2018eyebrows3", "nose-n_basic2018newnose1", "mouth-basic2018lipfull", "shirt-n_room12019sweaterwithbuttondownwhite", "pants-n_basic2018jeansblack", "shoes-n_starteritems2019flatswhite"),
     ]
-    inv_hairs = [it.id.split("-", 1)[1] for it in inv if it.id.startswith("hair_front-")]
-    all_hairs = list(dict.fromkeys(inv_hairs + girl_hairs))
-    random.Random(preset_idx + 1).shuffle(all_hairs)
 
-    for hname in all_hairs:
-        hf = Item(type="clothing", amount=1, id=f"hair_front-{hname}", account_bound=False, active_palette=0)
-        hb = Item(type="clothing", amount=1, id=f"hair_back-{hname}", account_bound=False, active_palette=0)
-        test = [i for i in work if not i.id.startswith("hair_front-") and not i.id.startswith("hair_back-")] + [hf, hb]
-        try:
-            await bot.highrise.set_outfit(outfit=test)
-            after = (await bot.highrise.get_my_outfit()).outfit
-            if any(x.id == hf.id for x in after):
-                work = list(after)
-                applied += 1
-                break
-            await bot.highrise.set_outfit(outfit=work)
-        except Exception:
-            pass
+    idx = (preset_idx - 1) % len(outfits) if preset_idx > 0 else random.randrange(len(outfits))
+    h, eye, brow, nose, mouth, top, bot_p, shoe = outfits[idx]
+    full_set = [
+        body,
+        Item(type="clothing", amount=1, id=f"hair_front-{h}", account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=f"hair_back-{h}", account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=eye, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=brow, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=nose, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=mouth, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=top, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=bot_p, account_bound=False, active_palette=0),
+        Item(type="clothing", amount=1, id=shoe, account_bound=False, active_palette=0),
+    ]
+    try:
+        await bot.highrise.set_outfit(outfit=full_set)
+        after = (await bot.highrise.get_my_outfit()).outfit
+        if len(after) >= 7:
+            return len(after)
+    except Exception:
+        pass
 
-    pools = {
-        "eye": ["eye-n_basic2018femaleeyes1", "eye-n_basic2018femaleeyes2", "eye-n_basic2018femaleeyes3"],
-        "eyebrow": ["eyebrow-n_basic2018eyebrows1", "eyebrow-n_basic2018eyebrows2", "eyebrow-n_basic2018eyebrows3"],
-        "nose": ["nose-n_basic2018newnose1", "nose-n_basic2018newnose2"],
-        "mouth": ["mouth-basic2018lipfull", "mouth-n_basic2018smirk"],
-        "shirt": [
-            "shirt-n_starteritems2019raglanwhite", "shirt-n_starteritems2019tshirtwhite",
-            "shirt-n_room12019sweaterwithbuttondownwhite", "shirt-n_basic2018hoodiepink",
-            "shirt-n_basic2018tshirtwhite", "shirt-n_room32019denimjackethoodie"
-        ],
-        "pants": [
-            "pants-n_starteritems2019cuffedjeanswhite", "pants-n_starteritems2019cuffedjeansblue",
-            "pants-n_basic2018jeansblack", "pants-n_room12019rippedjeansblue"
-        ],
-        "shoes": [
-            "shoes-n_starteritems2019flatswhite", "shoes-n_starteritems2019flatsblack",
-            "shoes-n_room32019socksneakersgrey", "shoes-n_basic2018sneakerswhite"
-        ],
-        "glasses": ["glasses-n_starteritems2019roundframesblack", "glasses-n_room12019aviators"]
-    }
-
-    for cat in ["eye", "eyebrow", "nose", "mouth", "shirt", "pants", "shoes", "glasses"]:
-        inv_c = [it for it in inv if it.id.startswith(f"{cat}-")]
-        free_c = [Item(type="clothing", amount=1, id=fid, account_bound=False, active_palette=0) for fid in pools[cat]]
-        candidates = inv_c + free_c
-        random.Random(preset_idx + len(cat)).shuffle(candidates)
-        for cand in candidates:
-            drop = ["dress", "shirt", "pants", "skirt"] if cat in ["shirt", "pants"] else [cat]
-            test = [i for i in work if i.id.split("-")[0] not in drop] + [cand]
+    work = [body if i.id.startswith("body-") else i for i in cur]
+    applied = 0
+    for it in inv:
+        c = it.id.split("-")[0]
+        if c in ["hair_front", "hair_back", "shirt", "pants", "shoes", "dress", "skirt", "glasses", "hat"]:
+            drop = ["dress", "shirt", "pants", "skirt"] if c in ["dress", "shirt", "pants", "skirt"] else [c]
+            test = [i for i in work if i.id.split("-")[0] not in drop] + [it]
             try:
                 await bot.highrise.set_outfit(outfit=test)
                 after = (await bot.highrise.get_my_outfit()).outfit
-                if any(x.id == cand.id for x in after):
-                    work = list(after)
+                if any(x.id == it.id for x in after):
+                    work = [body if x.id.startswith("body-") else x for x in after]
                     applied += 1
-                    break
-                await bot.highrise.set_outfit(outfit=work)
             except Exception:
                 pass
+    await bot.highrise.set_outfit(outfit=work)
     return applied
+
 async def handle_join_addons(bot, user, data) -> bool:
     u = user.username.lower()
     welcomes = {k.lower(): v for k, v in data.get("custom_welcomes", {}).items()}
@@ -145,6 +126,20 @@ async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
             await _alert(bot, data, creator, f"طرد @{user.username} بسبب: {reason}")
             save_fn(data)
             return True
+
+    if is_m and cmd in ["افحص", "فحص", "الاختراقات", "اشعارات"]:
+        ru = (await bot.highrise.get_room_users()).content
+        suspects = [f"@{u.username}" for u, _ in ru if _is_crash(u.username)]
+        logs = data.get("notifications", [])[-5:]
+        report = " | ".join(logs) if logs else "لا توجد محاولات اختراق مسجلة، الغرفة آمنة 100% 🛡️"
+        if suspects:
+            report = f"⚠️ أسماء مشبوهة: {', '.join(suspects)} | " + report
+        try:
+            await bot.highrise.send_whisper(user.id, f"🔍 [تقرير الفحص]: {report}"[:195])
+            await bot.highrise.chat(f"🛡️ تم فحص الغرفة وإرسال تقرير الحماية في الخاص لـ @{user.username}!")
+        except Exception:
+            await bot.highrise.chat(f"🔍 [فحص @{user.username}]: {report}"[:195])
+        return True
 
     if is_m and cmd in ["اختصار", "لقب", "اسم"] and len(parts) >= 3:
         real_u = parts[1].replace("@", "").strip().lower()
@@ -216,17 +211,6 @@ async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
             await bot.highrise.chat(f"❌ خطأ: {e}")
         return True
 
-    if not hasattr(bot, "ai_users"):
-        bot.ai_users = set()
-    if is_m and cmd == "ai" and len(parts) == 1:
-        bot.ai_users.add(user.id)
-        await bot.highrise.chat(f"🤖✨ تم تفعيل AI لـ @{user.username}! (للإيقاف: وقف_ai).")
-        return True
-    if is_m and cmd in ["وقف_ai", "ايقاف_ai", "stop_ai"]:
-        bot.ai_users.discard(user.id)
-        await bot.highrise.chat(f"🛑 تم إيقاف وضع AI لـ @{user.username}.")
-        return True
-
     if is_m and cmd == "تثبيت" and len(parts) >= 2:
         pname = parts[1].lower()
         ru = (await bot.highrise.get_room_users()).content
@@ -264,18 +248,14 @@ async def handle_addons(bot, user, message, data, save_fn, royal_trio, creator):
         await bot.highrise.teleport(user.id, Position(pt["x"], pt["y"], pt["z"]))
         return True
 
-    if is_m and cmd in ["لبس", "لبس_بنت", "طقم", "غير_لبس", "غير"]:
-        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else random.randint(1, 9999)
+    if is_m and cmd in ["لبس", "طقم", "غير_لبس", "غير"]:
+        idx = int(parts[1]) if (len(parts) >= 2 and parts[1].isdigit()) else 0
         try:
             cnt = await apply_safe_outfit(bot, idx)
-            await bot.highrise.chat(f"👗✨ تم تغيير الملامح والشعر واللبس البناتي ({cnt} قطع) مع ثبات البشرة الطبيعية!")
+            await bot.highrise.chat(f"👗✨ تم تغيير الملامح والشعر واللبس ({cnt} قطع) مع ثبات البشرة الطبيعية!")
         except Exception as e:
             await bot.highrise.chat(f"❌ خطأ في اللبس: {e}")
         return True
 
-    if user.id in bot.ai_users and not msg.isdigit() and cmd not in ["0", "وقف", "ترجم", "وقف_ترجمة", "وقف_ai", "ايقاف_ai"]:
-        reply = await asyncio.to_thread(_ask_ai, msg, user.username)
-        await bot.highrise.chat(f"🤖 {reply}")
-        return True
-
     return False
+
