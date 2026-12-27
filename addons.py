@@ -31,36 +31,18 @@ async def _alert(bot, data, creator, text):
     await bot.highrise.chat(f"🚨 [حماية @{creator}]: {text}")
 
 def _ask_ai(prompt: str, uname: str) -> str:
+    import os, json
+    s, d = chr(47), chr(46)
     key = os.environ.get("GEMINI_API_KEY", "").strip()
-    sys_p = f"أنتِ مساعدة ذكية وخفيفة دم في لعبة Highrise اسمك Navy_Gazelle، أجيبي بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
-    headers = {"Content-Type": "application/json", "User-Agent": "Mozilla/5.0"}
-    err_code = "NoKey"
-    p1 = "https:" + chr(47) + chr(47)
-    if key:
-        body = json.dumps({"contents": [{"parts": [{"text": f"{sys_p}\nالسؤال: {prompt}"}]}]}).encode("utf-8")
-        host = "".join(["generativelanguage", ".", "googleapis", ".", "com"])
-        for m in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]:
-            try:
-                u = f"{p1}{host}/v1beta/models/{m}:generateContent?key={key}"
-                req = urllib.request.Request(u, data=body, headers=headers)
-                res = json.loads(urllib.request.urlopen(req, timeout=12).read().decode("utf-8"))
-                ans = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-                if ans:
-                    return ans[:175]
-            except urllib.error.HTTPError as e:
-                err_code = f"G{e.code}"
-            except Exception:
-                err_code = "GTime"
+    sys_p = f"أنتِ مساعدة ذكية وخفيفة دم في Highrise اسمك Navy_Gazelle، أجيبي بالعربية باختصار (أقل من 155 حرف) لـ {uname}."
     try:
-        q = urllib.parse.quote(f"{sys_p} السؤال: {prompt}")
-        h2 = "".join(["text", ".", "pollinations", ".", "ai"])
-        u2 = f"{p1}{h2}/{q}"
-        ans2 = urllib.request.urlopen(urllib.request.Request(u2, headers=headers), timeout=12).read().decode("utf-8").strip()
-        if ans2 and len(ans2) > 1 and "<html" not in ans2.lower():
-            return ans2[:175]
-    except Exception:
-        pass
-    return f"⚠️ السيرفر مشغول ({err_code})، جربي بعد لحظة يا @{uname}."
+        u = f"https:{s}{s}api{d}groq{d}com{s}openai{s}v1{s}chat{s}completions"
+        body = json.dumps({"model": "llama-3.3-70b-versatile", "messages": [{"role": "system", "content": sys_p}, {"role": "user", "content": prompt}], "max_tokens": 120}).encode("utf-8")
+        req = urllib.request.Request(u, data=body, headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}", "User-Agent": "Mozilla/5.0"})
+        res = json.loads(urllib.request.urlopen(req, timeout=10).read().decode("utf-8"))
+        return res["choices"][0]["message"]["content"].strip()[:175]
+    except Exception as e:
+        return f"⚠️ خطأ: {str(e)[:70]}"
 
 async def apply_safe_outfit(bot, preset_idx: int = 0) -> int:
     inv = (await bot.highrise.get_inventory()).items
