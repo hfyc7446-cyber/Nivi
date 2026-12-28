@@ -98,18 +98,7 @@ class Bot(BaseBot):
             await self.highrise.chat(m)
         elif u == OWNER:
             await self.highrise.chat("<b><color=#00BFFF>👑✨ Make way! The Queen & Room Owner @Navy_03 has arrived 💙🌸</color></b>")
-            try:
-                out = (await self.highrise.get_user_outfit(user.id)).outfit
-                cur = list((await self.highrise.get_my_outfit()).outfit)
-                for item in out:
-                    test = [i for i in cur if i.type != item.type] + [item]
-                    try:
-                        await self.highrise.set_outfit(outfit=test)
-                        cur = test
-                    except Exception:
-                        pass
-            except Exception:
-                pass
+            
         elif u == HAYAM:
             await self.highrise.chat("<b><color=#DC143C>🥀👑 وَصَلَتِ السُّلْطَانَة وَالغَالِيَة هُيَام (@girl1_.x).. تَزَيَّنَ الرُّوم بِحُضُورِكِ ✨🖤</color></b>")
         elif u in DATA["custom_welcomes"]:
